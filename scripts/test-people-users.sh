@@ -44,9 +44,9 @@ check_status() {
   NAME="$3"
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $NAME"
+    echo "[PASS] $NAME"
   else
-    echo "❌ $NAME"
+    echo "[FAIL] $NAME"
     echo "Esperado: HTTP $EXPECTED"
     echo "Recebido: HTTP $ACTUAL"
     echo
@@ -272,7 +272,7 @@ VALUES (
 );
 "
 
-echo "✅ Banco preparado"
+echo "[PASS] Banco preparado"
 echo
 
 # ------------------------------------------------------------
@@ -904,6 +904,6 @@ check_status 404 "$STATUS" \
 
 echo
 echo "========================================"
-echo " ✅ TODOS OS TESTES PEOPLE/USERS PASSARAM"
+echo " [PASS] TODOS OS TESTES PEOPLE/USERS PASSARAM"
 echo "========================================"
 echo

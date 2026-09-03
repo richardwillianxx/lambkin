@@ -11,7 +11,7 @@ cd "$ROOT_DIR"
 
 echo
 echo "========================================"
-echo " LAMBKIN - TESTE COMPLETO DO BACKEND"
+echo " LAMBKIN - BACKEND TEST SUITE"
 echo "========================================"
 echo
 
@@ -26,11 +26,14 @@ run_test() {
   echo
 
   "./scripts/$SCRIPT"
+
+  echo
+  echo "[PASS] $NAME"
 }
 
 run_test \
   "test-auth.sh" \
-  "AUTENTICAÇÃO"
+  "AUTHENTICATION"
 
 run_test \
   "test-people-users.sh" \
@@ -50,14 +53,14 @@ run_test \
 
 run_test \
   "test-recitatives.sh" \
-  "RECITATIVOS"
+  "RECITATIVES"
 
 run_test \
   "test-admin-audit.sh" \
-  "ADMIN / AUDITORIA"
+  "ADMIN / AUDIT"
 
 echo
 echo "========================================"
-echo " ✅ TODOS OS TESTES DO BACKEND PASSARAM"
+echo " [PASS] BACKEND TEST SUITE COMPLETED"
 echo "========================================"
 echo

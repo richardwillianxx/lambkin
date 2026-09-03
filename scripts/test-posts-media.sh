@@ -37,9 +37,9 @@ check_status() {
   NAME="$3"
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $NAME"
+    echo "[PASS] $NAME"
   else
-    echo "❌ $NAME"
+    echo "[FAIL] $NAME"
     echo "Esperado: HTTP $EXPECTED"
     echo "Recebido: HTTP $ACTUAL"
     echo
@@ -55,9 +55,9 @@ check_value() {
   NAME="$3"
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $NAME"
+    echo "[PASS] $NAME"
   else
-    echo "❌ $NAME"
+    echo "[FAIL] $NAME"
     echo "Esperado: $EXPECTED"
     echo "Recebido: $ACTUAL"
     echo
@@ -789,7 +789,7 @@ VALUES (
 );
 "
 
-echo "✅ Banco preparado"
+echo "[PASS] Banco preparado"
 echo
 
 # ------------------------------------------------------------
@@ -1626,6 +1626,6 @@ check_value "1:A:2027.2" "$AUTH_STATE" \
 
 echo
 echo "========================================"
-echo " ✅ TODOS OS TESTES POSTS/MEDIA PASSARAM"
+echo " [PASS] TODOS OS TESTES POSTS/MEDIA PASSARAM"
 echo "========================================"
 echo
