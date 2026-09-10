@@ -1,0 +1,168 @@
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-surface: var(--surface);
+  --color-surface-soft: var(--surface-soft);
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --radius-2xl: calc(var(--radius) + 0.5rem);
+}
+
+:root {
+  /*
+   * Lambkin Brand
+   */
+  --brand-50: #f0f3fa;
+  --brand-100: #d5deef;
+  --brand-200: #b1c9ef;
+  --brand-300: #8aaee0;
+  --brand-400: #638ecb;
+  --brand-500: #395886;
+
+  /*
+   * Application surfaces
+   */
+  --background: #f7f9fd;
+  --foreground: #202a39;
+
+  --surface: #ffffff;
+  --surface-soft: #eef3fa;
+
+  --card: #ffffff;
+  --card-foreground: #202a39;
+
+  --popover: #ffffff;
+  --popover-foreground: #202a39;
+
+  /*
+   * Primary actions
+   */
+  --primary: #638ecb;
+  --primary-foreground: #ffffff;
+
+  --primary-hover: #557fbd;
+  --primary-active: #395886;
+  --primary-soft: #e4ecf8;
+
+  /*
+   * Secondary actions
+   */
+  --secondary: #d5deef;
+  --secondary-foreground: #2d466c;
+
+  /*
+   * Neutral states
+   */
+  --muted: #e8eef7;
+  --muted-foreground: #657185;
+
+  /*
+   * Highlight
+   */
+  --accent: #b1c9ef;
+  --accent-foreground: #263f63;
+
+  /*
+   * Feedback
+   */
+  --destructive: #b95454;
+  --destructive-foreground: #ffffff;
+
+  --success: #4f7865;
+  --success-foreground: #ffffff;
+
+  --warning: #a87536;
+  --warning-foreground: #ffffff;
+
+  /*
+   * Controls
+   */
+  --border: #d6e0ef;
+  --input: #cbd8e9;
+  --ring: #638ecb;
+
+  /*
+   * Shape
+   */
+  --radius: 0.875rem;
+
+  /*
+   * Shadows
+   */
+  --shadow-card: 0 1px 2px rgb(38 63 99 / 4%), 0 8px 24px rgb(38 63 99 / 5%);
+
+  --shadow-card-hover:
+    0 2px 4px rgb(38 63 99 / 5%), 0 12px 32px rgb(38 63 99 / 8%);
+
+  /*
+   * Sidebar
+   */
+  --sidebar: #f8fafd;
+  --sidebar-foreground: #36445a;
+
+  --sidebar-primary: #395886;
+  --sidebar-primary-foreground: #ffffff;
+
+  --sidebar-accent: #e8eef7;
+  --sidebar-accent-foreground: #2d466c;
+
+  --sidebar-border: #dce5f1;
+  --sidebar-ring: #638ecb;
+}
