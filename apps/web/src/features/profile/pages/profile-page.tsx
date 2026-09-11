@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Edit3, KeyRound } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -30,14 +31,18 @@ export function ProfilePage() {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
-            <Edit3 className="size-4" />
-            Editar perfil
+          <Button asChild variant="outline" className="gap-2">
+            <Link to="/profile/edit">
+              <Edit3 className="size-4" />
+              Editar perfil
+            </Link>
           </Button>
 
-          <Button variant="outline" className="gap-2">
-            <KeyRound className="size-4" />
-            Alterar senha
+          <Button asChild variant="outline" className="gap-2">
+            <Link to="/profile/password">
+              <KeyRound className="size-4" />
+              Alterar senha
+            </Link>
           </Button>
         </div>
       </section>

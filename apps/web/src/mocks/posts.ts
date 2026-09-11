@@ -12,7 +12,6 @@ export const mockPosts: PostPreview[] = [
     content:
       "Alguns registros do nosso encontro deste final de semana. Foi muito especial estarmos juntos.",
     reactions: 24,
-    comments: 6,
     media: [
       {
         id: 1,
@@ -31,7 +30,6 @@ export const mockPosts: PostPreview[] = [
     content:
       "Muito grato pela recitação deste domingo. Foi edificante para todos nós.",
     reactions: 12,
-    comments: 2,
     media: [],
   },
   {
@@ -45,7 +43,6 @@ export const mockPosts: PostPreview[] = [
     content:
       "Um pequeno registro de um momento muito especial da nossa congregação.",
     reactions: 31,
-    comments: 4,
     media: [
       {
         id: 2,

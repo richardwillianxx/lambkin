@@ -1,14 +1,24 @@
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Edit3, Lock, Play } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { mockQuizDetail } from "@/mocks/visual-flows";
+import { mockQuizDetail, mockQuizzes } from "@/mocks/visual-flows";
 
 export function QuizDetailsPage() {
-  const quiz = mockQuizDetail;
+  const { quizId } = useParams();
+  const preview = mockQuizzes.find((item) => String(item.id) === quizId);
+  if (!preview) return <NotFoundPage />;
+  const quiz = {
+    ...mockQuizDetail,
+    ...preview,
+    questions: preview.questions ?? 10,
+    status: preview.status === "finished" ? "Encerrado" : "Ativo",
+  };
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:py-10">
@@ -31,7 +41,7 @@ export function QuizDetailsPage() {
         </div>
 
         <Button asChild variant="outline" className="gap-2">
-          <Link to="/quizzes/1/edit">
+          <Link to={`/quizzes/${quizId}/edit`}>
             <Edit3 className="size-4" />
             Editar
           </Link>
@@ -49,12 +59,15 @@ export function QuizDetailsPage() {
           <h2 className="font-semibold">Estado do quiz</h2>
 
           <p className="mt-2 text-sm text-muted-foreground">
-            O quiz está em rascunho e sua estrutura ainda pode ser alterada.
+            {quiz.status === "Encerrado"
+              ? "Este quiz está encerrado."
+              : "Este quiz está disponível para participação."}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
             <ConfirmDialog
               title="Ativar quiz?"
+              onConfirm={() => toast.success("Ativação do quiz simulada.")}
               description="Após ativado, a estrutura do quiz ficará bloqueada para alterações."
               confirmLabel="Ativar"
               trigger={
@@ -67,6 +80,7 @@ export function QuizDetailsPage() {
 
             <ConfirmDialog
               title="Encerrar quiz?"
+              onConfirm={() => toast.success("Encerramento do quiz simulado.")}
               description="Novas participações não serão mais aceitas."
               confirmLabel="Encerrar"
               trigger={
@@ -78,7 +92,7 @@ export function QuizDetailsPage() {
             />
 
             <Button asChild variant="outline" className="gap-2">
-              <Link to="/quizzes/questions">
+              <Link to={`/quizzes/${quizId}/questions`}>
                 <CheckCircle2 className="size-4" />
                 Gerenciar perguntas
               </Link>

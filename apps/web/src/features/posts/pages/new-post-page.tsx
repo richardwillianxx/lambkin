@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { toast } from "sonner";
 import { ArrowLeft, ImagePlus, Images, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -7,6 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function NewPostPage() {
+  const [media, setMedia] = useState<{ id: number; type: "image" | "video" }[]>(
+    [],
+  );
+  function addMedia(type: "image" | "video") {
+    setMedia((items) => [
+      ...items,
+      { id: Math.max(0, ...items.map((item) => item.id)) + 1, type },
+    ]);
+    toast.info("Mídia de exemplo selecionada. Nenhum arquivo foi enviado.");
+  }
   return (
     <div className="mx-auto w-full max-w-[820px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
       <div className="mb-7">
@@ -66,7 +78,7 @@ export function NewPostPage() {
             </p>
 
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              Arraste arquivos para cá ou clique para selecionar.
+              Selecione fotos ou vídeos de exemplo para pré-visualizar.
             </p>
 
             <div className="mt-5 flex justify-center gap-2">
@@ -74,6 +86,7 @@ export function NewPostPage() {
                 type="button"
                 variant="outline"
                 className="gap-2 bg-white"
+                onClick={() => addMedia("image")}
               >
                 <Images className="size-4" />
                 Fotos
@@ -83,6 +96,7 @@ export function NewPostPage() {
                 type="button"
                 variant="outline"
                 className="gap-2 bg-white"
+                onClick={() => addMedia("video")}
               >
                 <Video className="size-4" />
                 Vídeo
@@ -94,16 +108,23 @@ export function NewPostPage() {
             <p className="mb-3 text-sm font-medium">Pré-visualização</p>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {[1, 2].map((item) => (
+              {media.map((item) => (
                 <div
-                  key={item}
+                  key={item.id}
                   className="group relative aspect-square overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 via-brand-100 to-brand-200"
                 >
-                  <ImagePlus className="absolute left-1/2 top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 text-primary/25" />
+                  {item.type === "video" ? (
+                    <Video className="absolute left-1/2 top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 text-primary/25" />
+                  ) : (
+                    <ImagePlus className="absolute left-1/2 top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 text-primary/25" />
+                  )}
 
                   <button
                     type="button"
                     aria-label="Remover arquivo"
+                    onClick={() =>
+                      setMedia(media.filter((entry) => entry.id !== item.id))
+                    }
                     className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/80 text-foreground shadow-sm backdrop-blur transition-colors hover:bg-white"
                   >
                     <X className="size-4" />
@@ -127,7 +148,12 @@ export function NewPostPage() {
                 <Link to="/posts">Cancelar</Link>
               </Button>
 
-              <Button type="button">Publicar</Button>
+              <Button
+                onClick={() => toast.success("Publicação criada (simulação).")}
+                type="button"
+              >
+                Publicar
+              </Button>
             </div>
           </div>
         </CardContent>

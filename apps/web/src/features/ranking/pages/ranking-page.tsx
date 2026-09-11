@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Crown } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -12,18 +14,29 @@ const ranking = [
 ];
 
 export function RankingPage() {
+  const [tab, setTab] = useState("Geral");
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
       <header>
         <p className="text-sm font-medium text-primary">Desempenho</p>
         <h1 className="mt-1 text-3xl font-semibold">Ranking</h1>
+        <Button asChild variant="outline" className="mt-4">
+          <Link to="/achievement">Ver minha conquista</Link>
+        </Button>
       </header>
 
       <div className="mt-6 flex gap-2">
-        <Button size="sm">Geral</Button>
-        <Button size="sm" variant="ghost">
-          Minha congregação
-        </Button>
+        {["Geral", "Minha congregação"].map((label) => (
+          <Button
+            key={label}
+            size="sm"
+            variant={tab === label ? "default" : "ghost"}
+            aria-pressed={tab === label}
+            onClick={() => setTab(label)}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
 
       <div className="mt-10 grid grid-cols-3 items-end gap-3 text-center">

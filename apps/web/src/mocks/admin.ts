@@ -89,3 +89,30 @@ export const mockAuditLogs = [
     date: "Ontem, 20:15",
   },
 ];
+
+export const mockUsers = [
+  {
+    id: 1,
+    name: "Richard Willian",
+    initials: "RW",
+    username: "richard",
+    role: "Membro",
+    status: "Ativo",
+  },
+  {
+    id: 2,
+    name: "Gabriel Alves",
+    initials: "GA",
+    username: "gabriel",
+    role: "Auxiliar",
+    status: "Ativo",
+  },
+  {
+    id: 3,
+    name: "Marina Costa",
+    initials: "MC",
+    username: "marina",
+    role: "Membro",
+    status: "Ativo",
+  },
+];

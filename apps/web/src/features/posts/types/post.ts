@@ -15,6 +15,5 @@ export type PostPreview = {
   publishedAt: string;
   content: string;
   reactions: number;
-  comments: number;
   media: PostMediaPreview[];
 };

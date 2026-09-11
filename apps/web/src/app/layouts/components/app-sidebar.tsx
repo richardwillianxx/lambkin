@@ -82,6 +82,7 @@ export function AppSidebar() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.to === "/admin"}
                 className={({ isActive }) =>
                   cn(
                     "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-foreground transition-all duration-200",
@@ -112,6 +113,7 @@ export function AppSidebar() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.to === "/admin"}
                 className={({ isActive }) =>
                   cn(
                     "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-foreground transition-all duration-200",

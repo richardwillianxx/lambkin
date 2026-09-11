@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { Share2, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -20,7 +21,14 @@ export function AchievementPage() {
           </Button>
         }
         secondaryAction={
-          <Button variant="outline">
+          <Button
+            onClick={() =>
+              toast.success(
+                "Compartilhamento da conquista simulado (simulação).",
+              )
+            }
+            variant="outline"
+          >
             <Share2 className="size-4" />
             Compartilhar
           </Button>

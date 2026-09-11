@@ -1,30 +1,34 @@
-import {
-  ArrowLeft,
-  Edit3,
-  Plus,
-  ShieldCheck,
-  Trash2,
-  UserRound,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { GuardianDialog } from "@/features/people/components/guardian-dialog";
+import { mockPeople } from "@/mocks/admin";
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
+import { ArrowLeft, Edit3, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { mockPersonDetail } from "@/mocks/visual-flows";
 
 export function PersonDetailsPage() {
-  const person = mockPersonDetail;
+  const { personId } = useParams();
+  const preview = mockPeople.find((item) => String(item.id) === personId);
+  const [guardians, setGuardians] = useState(mockPersonDetail.guardians);
+  if (!preview) return <NotFoundPage />;
+  const person = {
+    ...mockPersonDetail,
+    ...preview,
+    preferredName: preview.name.split(" ")[0],
+    account: {
+      ...mockPersonDetail.account,
+      username: preview.name.split(" ")[0].toLowerCase(),
+      role: preview.role,
+      status: preview.status,
+    },
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
@@ -61,7 +65,7 @@ export function PersonDetailsPage() {
         </div>
 
         <Button asChild variant="outline" className="gap-2">
-          <Link to="/admin/people/1/edit">
+          <Link to={`/admin/people/${personId}/edit`}>
             <Edit3 className="size-4" />
             Editar pessoa
           </Link>
@@ -98,11 +102,23 @@ export function PersonDetailsPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Responsáveis</CardTitle>
 
-            <GuardianDialog />
+            <GuardianDialog
+              onSelect={(name) => {
+                if (!guardians.some((item) => item.name === name))
+                  setGuardians([
+                    ...guardians,
+                    {
+                      id: Math.max(0, ...guardians.map((item) => item.id)) + 1,
+                      name,
+                      relationship: "Responsável",
+                    },
+                  ]);
+              }}
+            />
           </CardHeader>
 
           <CardContent>
-            {person.guardians.map((guardian) => (
+            {guardians.map((guardian) => (
               <div
                 key={guardian.id}
                 className="flex items-center gap-3 rounded-xl border p-3"
@@ -121,11 +137,21 @@ export function PersonDetailsPage() {
 
                 <ConfirmDialog
                   title="Remover responsável?"
+                  onConfirm={() => {
+                    setGuardians(
+                      guardians.filter((item) => item.id !== guardian.id),
+                    );
+                    toast.success("Remoção do responsável simulada.");
+                  }}
                   description="O vínculo desta pessoa responsável será removido."
                   confirmLabel="Remover"
                   destructive
                   trigger={
-                    <Button variant="ghost" size="icon">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remover ${guardian.name}`}
+                    >
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   }
@@ -167,36 +193,5 @@ function Info({ label, value }: { label: string; value: string }) {
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-medium">{value}</p>
     </div>
-  );
-}
-
-function GuardianDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="gap-2">
-          <Plus className="size-4" />
-          Vincular
-        </Button>
-      </DialogTrigger>
-
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Adicionar responsável</DialogTitle>
-
-          <DialogDescription>
-            Selecione uma pessoa responsável para criar o vínculo.
-          </DialogDescription>
-        </DialogHeader>
-
-        <select className="h-11 rounded-md border border-input bg-white px-3 text-sm">
-          <option>Carlos Willian</option>
-          <option>Marina Costa</option>
-          <option>Gabriel Alves</option>
-        </select>
-
-        <Button>Vincular responsável</Button>
-      </DialogContent>
-    </Dialog>
   );
 }

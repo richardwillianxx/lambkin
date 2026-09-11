@@ -50,6 +50,17 @@ import { RecitativeFormPage } from "@/features/recitatives/pages/recitative-form
 import { RecitativesPage } from "@/features/recitatives/pages/recitatives-page";
 
 export const router = createBrowserRouter([
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/dev/frontend-map",
+          lazy: async () => {
+            const { FrontendMapPage } = await import("@/dev/frontend-map-page");
+            return { Component: FrontendMapPage };
+          },
+        },
+      ]
+    : []),
   {
     path: "/",
     element: <Navigate to="/feed" replace />,
@@ -106,11 +117,11 @@ export const router = createBrowserRouter([
         element: <NewPostPage />,
       },
       {
-        path: "/posts/1",
+        path: "/posts/:postId",
         element: <PostDetailsPage />,
       },
       {
-        path: "/posts/1/edit",
+        path: "/posts/:postId/edit",
         element: <EditPostPage />,
       },
       {
@@ -122,27 +133,31 @@ export const router = createBrowserRouter([
         element: <QuizFormPage />,
       },
       {
-        path: "/quizzes/1/edit",
+        path: "/quizzes/:quizId/edit",
         element: <QuizFormPage />,
       },
       {
-        path: "/quizzes/questions",
+        path: "/quizzes/new/questions",
         element: <QuizQuestionsPage />,
       },
       {
-        path: "/quizzes/play",
+        path: "/quizzes/:quizId/questions",
+        element: <QuizQuestionsPage />,
+      },
+      {
+        path: "/quizzes/:quizId/play",
         element: <QuizPlayPage />,
       },
       {
-        path: "/quizzes/completed",
+        path: "/quizzes/:quizId/completed",
         element: <QuizCompletedPage />,
       },
       {
-        path: "/quizzes/result",
+        path: "/quizzes/:quizId/result",
         element: <QuizResultPage />,
       },
       {
-        path: "/quizzes/1",
+        path: "/quizzes/:quizId",
         element: <QuizDetailsPage />,
       },
       {
@@ -162,11 +177,11 @@ export const router = createBrowserRouter([
         element: <RecitativeFormPage />,
       },
       {
-        path: "/recitatives/1/edit",
+        path: "/recitatives/:recitativeId/edit",
         element: <RecitativeFormPage />,
       },
       {
-        path: "/recitatives/1",
+        path: "/recitatives/:recitativeId",
         element: <RecitativeDetailsPage />,
       },
       {
@@ -194,11 +209,11 @@ export const router = createBrowserRouter([
         element: <NewPersonPage />,
       },
       {
-        path: "/admin/people/1",
+        path: "/admin/people/:personId",
         element: <PersonDetailsPage />,
       },
       {
-        path: "/admin/people/1/edit",
+        path: "/admin/people/:personId/edit",
         element: <EditPersonPage />,
       },
       {
@@ -210,11 +225,11 @@ export const router = createBrowserRouter([
         element: <NewUserPage />,
       },
       {
-        path: "/admin/users/1",
+        path: "/admin/users/:userId",
         element: <UserDetailsPage />,
       },
       {
-        path: "/admin/users/1/edit",
+        path: "/admin/users/:userId/edit",
         element: <EditUserPage />,
       },
       {
@@ -226,8 +241,12 @@ export const router = createBrowserRouter([
         element: <ImageAuthorizationFormPage />,
       },
       {
-        path: "/admin/image-authorizations/1",
+        path: "/admin/image-authorizations/:authorizationId",
         element: <ImageAuthorizationDetailsPage />,
+      },
+      {
+        path: "/admin/image-authorizations/:authorizationId/edit",
+        element: <ImageAuthorizationFormPage />,
       },
       {
         path: "/admin/audit",

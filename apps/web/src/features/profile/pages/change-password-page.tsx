@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { ArrowLeft, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -40,7 +41,10 @@ export function ChangePasswordPage() {
               <PasswordInput />
             </FormField>
 
-            <Button className="gap-2">
+            <Button
+              onClick={() => toast.success("Alterações salvas (simulação).")}
+              className="gap-2"
+            >
               <KeyRound className="size-4" />
               Alterar senha
             </Button>

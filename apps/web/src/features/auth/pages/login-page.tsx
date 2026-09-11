@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import {
   ArrowRight,
   LockKeyhole,
@@ -10,9 +11,10 @@ import { PasswordInput } from "@/components/shared/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoginHeroCarousel } from "@/features/auth/components/login-hero-carousel";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export function LoginPage() {
+  const navigate = useNavigate();
   return (
     <main className="grid min-h-screen bg-[#f8faff] lg:grid-cols-[minmax(430px,0.78fr)_1.22fr]">
       <section className="flex min-h-screen items-center justify-center px-6 py-10 sm:px-10 lg:px-14 xl:px-20">
@@ -49,7 +51,16 @@ export function LoginPage() {
           </div>
 
           {/* Formulário */}
-          <form className="space-y-5">
+          <form
+            className="space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              toast.info(
+                "Acesso de demonstração. Nenhuma autenticação foi realizada.",
+              );
+              navigate("/onboarding");
+            }}
+          >
             <div className="space-y-2">
               <label htmlFor="username" className="text-sm font-medium">
                 Usuário
@@ -114,6 +125,11 @@ export function LoginPage() {
           {/* Placeholder visual - conectaremos depois se fizer sentido */}
           <Button
             type="button"
+            onClick={() =>
+              toast.info(
+                "Acesso com WhatsApp disponível apenas como demonstração.",
+              )
+            }
             variant="outline"
             className="h-12 w-full gap-2 rounded-xl border-brand-100 bg-white text-foreground shadow-sm transition-colors hover:bg-brand-50"
           >

@@ -1,10 +1,6 @@
-import {
-  Heart,
-  Image as ImageIcon,
-  MessageCircle,
-  MoreHorizontal,
-  Play,
-} from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Heart, Image as ImageIcon, Play } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,6 +12,7 @@ type PostCardProps = {
 };
 
 export function PostCard({ post }: PostCardProps) {
+  const [reacted, setReacted] = useState(false);
   return (
     <Card className="overflow-hidden border-border/80 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
       <CardContent className="p-0">
@@ -32,14 +29,8 @@ export function PostCard({ post }: PostCardProps) {
             <p className="text-xs text-muted-foreground">{post.publishedAt}</p>
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Mais opções"
-            className="text-muted-foreground"
-          >
-            <MoreHorizontal className="size-[18px]" />
+          <Button asChild variant="ghost" size="sm">
+            <Link to={`/posts/${post.id}`}>Ver publicação</Link>
           </Button>
         </div>
 
@@ -50,18 +41,14 @@ export function PostCard({ post }: PostCardProps) {
         <div className="flex items-center gap-5 px-5 py-4">
           <button
             type="button"
+            aria-pressed={reacted}
+            onClick={() => setReacted(!reacted)}
             className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
           >
-            <Heart className="size-[18px]" />
-            {post.reactions} reações
-          </button>
-
-          <button
-            type="button"
-            className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
-          >
-            <MessageCircle className="size-[18px]" />
-            {post.comments}
+            <Heart
+              className={`size-[18px] ${reacted ? "fill-primary text-primary" : ""}`}
+            />
+            {post.reactions + Number(reacted)} reações
           </button>
         </div>
       </CardContent>

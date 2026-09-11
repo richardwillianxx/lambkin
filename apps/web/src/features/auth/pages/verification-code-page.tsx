@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -33,6 +34,7 @@ export function VerificationCodePage() {
           {[1, 2, 3, 4, 5, 6].map((item) => (
             <Input
               key={item}
+              aria-label={`Dígito ${item}`}
               inputMode="numeric"
               maxLength={1}
               className="h-14 text-center text-lg font-semibold"
@@ -49,6 +51,7 @@ export function VerificationCodePage() {
 
         <button
           type="button"
+          onClick={() => toast.success("Reenvio de código simulado.")}
           className="mt-5 w-full text-center text-sm font-medium text-primary"
         >
           Reenviar código

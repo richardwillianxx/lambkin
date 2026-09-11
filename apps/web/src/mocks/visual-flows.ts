@@ -88,3 +88,60 @@ export const mockUserDetail = {
   congregation: "Congregação do Planalto",
   lastAccess: "Hoje, 17:22",
 };
+
+export const mockRecitatives = [
+  { ...mockRecitativeDetail, day: "08", month: "SET" },
+  {
+    ...mockRecitativeDetail,
+    id: 2,
+    day: "08",
+    month: "SET",
+    person: "Marina Costa",
+    group: "Segundo conjunto",
+    passage: "Salmos 23:1–4",
+    gender: "Feminino",
+  },
+  {
+    ...mockRecitativeDetail,
+    id: 3,
+    day: "15",
+    month: "SET",
+    person: "Pedro Souza",
+    passage: "Mateus 5:1–12",
+    assistant: "Ana",
+    date: "15/09/2026",
+  },
+];
+
+export const mockQuizzes = [
+  {
+    id: 1,
+    title: "Conhecimentos Bíblicos",
+    week: "Semana 12",
+    questions: 10,
+    status: "available",
+  },
+  {
+    id: 2,
+    title: "Vida de Paulo",
+    week: "Semana 11",
+    questions: 8,
+    status: "available",
+  },
+  {
+    id: 3,
+    title: "Personagens Bíblicos",
+    score: "8/10",
+    points: 80,
+    position: 4,
+    status: "finished",
+  },
+  {
+    id: 4,
+    title: "Livros do Novo Testamento",
+    score: "6/10",
+    points: 60,
+    position: 9,
+    status: "finished",
+  },
+];

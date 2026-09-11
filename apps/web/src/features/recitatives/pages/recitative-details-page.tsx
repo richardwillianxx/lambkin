@@ -1,14 +1,20 @@
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
 import { ArrowLeft, Edit3, XCircle } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { mockRecitativeDetail } from "@/mocks/visual-flows";
+import { mockRecitatives } from "@/mocks/visual-flows";
 
 export function RecitativeDetailsPage() {
-  const item = mockRecitativeDetail;
+  const { recitativeId } = useParams();
+  const item = mockRecitatives.find(
+    (entry) => String(entry.id) === recitativeId,
+  );
+  if (!item) return <NotFoundPage />;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-7 sm:px-6 lg:py-10">
@@ -29,7 +35,7 @@ export function RecitativeDetailsPage() {
         </div>
 
         <Button asChild variant="outline" className="gap-2">
-          <Link to="/recitatives/1/edit">
+          <Link to={`/recitatives/${recitativeId}/edit`}>
             <Edit3 className="size-4" />
             Editar
           </Link>
@@ -50,6 +56,9 @@ export function RecitativeDetailsPage() {
       <div className="mt-5">
         <ConfirmDialog
           title="Cancelar recitativo?"
+          onConfirm={() =>
+            toast.success("Cancelamento do recitativo simulado.")
+          }
           description="Este recitativo deixará de aparecer entre os próximos agendamentos."
           confirmLabel="Cancelar recitativo"
           destructive

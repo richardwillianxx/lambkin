@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { MoreHorizontal, Plus, Search } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -8,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { mockPeople } from "@/mocks/admin";
 
 export function PeoplePage() {
+  const [search, setSearch] = useState("");
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -23,16 +26,23 @@ export function PeoplePage() {
           </p>
         </div>
 
-        <Button className="gap-2">
-          <Plus className="size-4" />
-          Nova pessoa
+        <Button asChild className="gap-2">
+          <Link to="/admin/people/new">
+            <Plus className="size-4" />
+            Nova pessoa
+          </Link>
         </Button>
       </header>
 
       <div className="relative mt-7 max-w-md">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
-        <Input placeholder="Buscar pessoa..." className="h-11 bg-white pl-10" />
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Buscar pessoa..."
+          className="h-11 bg-white pl-10"
+        />
       </div>
 
       <Card className="mt-6 overflow-hidden border-border/80 shadow-[var(--shadow-card)]">
@@ -46,49 +56,63 @@ export function PeoplePage() {
           </div>
 
           <div className="divide-y">
-            {mockPeople.map((person) => (
-              <div
-                key={person.id}
-                className="grid gap-4 px-5 py-4 md:grid-cols-[2fr_1.4fr_1fr_100px_48px] md:items-center"
-              >
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarFallback className="bg-primary-soft font-semibold text-primary">
-                      {person.initials}
-                    </AvatarFallback>
-                  </Avatar>
-
-                  <div>
-                    <p className="text-sm font-semibold">{person.name}</p>
-
-                    <p className="text-xs text-muted-foreground md:hidden">
-                      {person.congregation}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="hidden text-sm text-muted-foreground md:block">
-                  {person.congregation}
-                </p>
-
-                <p className="text-sm">{person.role}</p>
-
-                <Badge
-                  variant="secondary"
-                  className={
-                    person.status === "Ativo"
-                      ? "w-fit bg-primary-soft text-primary"
-                      : "w-fit"
-                  }
+            {mockPeople
+              .filter((item) =>
+                [item.name, item.role]
+                  .join(" ")
+                  .toLocaleLowerCase("pt-BR")
+                  .includes(search.toLocaleLowerCase("pt-BR")),
+              )
+              .map((person) => (
+                <div
+                  key={person.id}
+                  className="grid gap-4 px-5 py-4 md:grid-cols-[2fr_1.4fr_1fr_100px_48px] md:items-center"
                 >
-                  {person.status}
-                </Badge>
+                  <div className="flex items-center gap-3">
+                    <Avatar>
+                      <AvatarFallback className="bg-primary-soft font-semibold text-primary">
+                        {person.initials}
+                      </AvatarFallback>
+                    </Avatar>
 
-                <Button variant="ghost" size="icon" aria-label="Mais opções">
-                  <MoreHorizontal className="size-4" />
-                </Button>
-              </div>
-            ))}
+                    <div>
+                      <p className="text-sm font-semibold">{person.name}</p>
+
+                      <p className="text-xs text-muted-foreground md:hidden">
+                        {person.congregation}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="hidden text-sm text-muted-foreground md:block">
+                    {person.congregation}
+                  </p>
+
+                  <p className="text-sm">{person.role}</p>
+
+                  <Badge
+                    variant="secondary"
+                    className={
+                      person.status === "Ativo"
+                        ? "w-fit bg-primary-soft text-primary"
+                        : "w-fit"
+                    }
+                  >
+                    {person.status}
+                  </Badge>
+
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Ver ${person.name}`}
+                  >
+                    <Link to={`/admin/people/${person.id}`}>
+                      <MoreHorizontal className="size-4" />
+                    </Link>
+                  </Button>
+                </div>
+              ))}
           </div>
         </CardContent>
       </Card>

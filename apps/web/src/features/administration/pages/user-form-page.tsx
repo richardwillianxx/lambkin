@@ -1,5 +1,8 @@
+import { mockUsers } from "@/mocks/admin";
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
 import { ArrowLeft, Save } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { FormField } from "@/components/shared/form-field";
 import { FormSection } from "@/components/shared/form-section";
@@ -15,6 +18,9 @@ export function EditUserPage() {
 }
 
 function UserFormPage({ editing }: { editing: boolean }) {
+  const { userId } = useParams();
+  const user = mockUsers.find((item) => String(item.id) === userId);
+  if (editing && !user) return <NotFoundPage />;
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
       <Button
@@ -42,6 +48,7 @@ function UserFormPage({ editing }: { editing: boolean }) {
             <FormField label="Pessoa" htmlFor="person" required>
               <select
                 id="person"
+                defaultValue={user?.name}
                 className="h-10 rounded-md border border-input bg-white px-3 text-sm"
               >
                 <option>Richard Willian</option>
@@ -53,7 +60,7 @@ function UserFormPage({ editing }: { editing: boolean }) {
             <FormField label="Usuário" htmlFor="username" required>
               <Input
                 id="username"
-                defaultValue={editing ? "richard" : ""}
+                defaultValue={editing ? user?.username : ""}
                 placeholder="usuario"
               />
             </FormField>
@@ -61,6 +68,7 @@ function UserFormPage({ editing }: { editing: boolean }) {
             <FormField label="Função" htmlFor="role" required>
               <select
                 id="role"
+                defaultValue={user?.role === "Auxiliar" ? "ASSISTANT" : "LAMB"}
                 className="h-10 rounded-md border border-input bg-white px-3 text-sm"
               >
                 <option value="LAMB">Membro</option>
@@ -87,7 +95,10 @@ function UserFormPage({ editing }: { editing: boolean }) {
             <Link to="/admin/users">Cancelar</Link>
           </Button>
 
-          <Button className="gap-2">
+          <Button
+            onClick={() => toast.success("Alterações salvas (simulação).")}
+            className="gap-2"
+          >
             <Save className="size-4" />
             Salvar
           </Button>

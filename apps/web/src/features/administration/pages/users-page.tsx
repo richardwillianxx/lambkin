@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { mockUsers } from "@/mocks/admin";
 import { MoreHorizontal, Plus, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -7,13 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-const users = [
-  ["Richard Willian", "RW", "richard", "Membro", "Ativo"],
-  ["Gabriel Alves", "GA", "gabriel", "Auxiliar", "Ativo"],
-  ["Marina Costa", "MC", "marina", "Membro", "Ativo"],
-];
-
 export function UsersPage() {
+  const [search, setSearch] = useState("");
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -39,6 +36,8 @@ export function UsersPage() {
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
         <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           placeholder="Buscar usuário..."
           className="h-11 bg-white pl-10"
         />
@@ -46,33 +45,40 @@ export function UsersPage() {
 
       <Card className="mt-6 overflow-hidden border-border/80 shadow-[var(--shadow-card)]">
         <CardContent className="divide-y p-0">
-          {users.map(([name, initials, username, role, status]) => (
-            <div
-              key={username}
-              className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
-            >
-              <Avatar>
-                <AvatarFallback className="bg-primary-soft text-primary">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+          {mockUsers
+            .filter((item) =>
+              [item.name, item.username, item.role]
+                .join(" ")
+                .toLocaleLowerCase("pt-BR")
+                .includes(search.toLocaleLowerCase("pt-BR")),
+            )
+            .map(({ id, name, initials, username, role, status }) => (
+              <div
+                key={username}
+                className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
+              >
+                <Avatar>
+                  <AvatarFallback className="bg-primary-soft text-primary">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
 
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{name}</p>
-                <p className="text-sm text-muted-foreground">@{username}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{name}</p>
+                  <p className="text-sm text-muted-foreground">@{username}</p>
+                </div>
+
+                <Badge variant="secondary">{role}</Badge>
+
+                <Badge className="bg-primary-soft text-primary">{status}</Badge>
+
+                <Button asChild variant="ghost" size="icon">
+                  <Link to={`/admin/users/${id}`} aria-label={`Ver ${name}`}>
+                    <MoreHorizontal className="size-4" />
+                  </Link>
+                </Button>
               </div>
-
-              <Badge variant="secondary">{role}</Badge>
-
-              <Badge className="bg-primary-soft text-primary">{status}</Badge>
-
-              <Button asChild variant="ghost" size="icon">
-                <Link to="/admin/users/1/edit">
-                  <MoreHorizontal className="size-4" />
-                </Link>
-              </Button>
-            </div>
-          ))}
+            ))}
         </CardContent>
       </Card>
     </div>

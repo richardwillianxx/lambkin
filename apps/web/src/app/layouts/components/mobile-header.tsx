@@ -1,3 +1,5 @@
+import { UserMenu } from "@/app/layouts/components/user-menu";
+import { toast } from "sonner";
 import { Bell } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -15,13 +17,16 @@ export function MobileHeader() {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" aria-label="Notificações">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Notificações"
+          onClick={() => toast.info("Nenhuma notificação nesta demonstração.")}
+        >
           <Bell className="size-[18px]" />
         </Button>
 
-        <div className="flex size-8 items-center justify-center rounded-full bg-brand-300 text-xs font-semibold text-white">
-          RW
-        </div>
+        <UserMenu compact />
       </div>
     </header>
   );

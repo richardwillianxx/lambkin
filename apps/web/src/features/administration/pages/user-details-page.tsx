@@ -1,5 +1,8 @@
+import { mockUsers } from "@/mocks/admin";
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
 import { ArrowLeft, Edit3, KeyRound, Power } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +11,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { mockUserDetail } from "@/mocks/visual-flows";
 
 export function UserDetailsPage() {
-  const user = mockUserDetail;
+  const { userId } = useParams();
+  const preview = mockUsers.find((item) => String(item.id) === userId);
+  if (!preview) return <NotFoundPage />;
+  const user = { ...mockUserDetail, ...preview, person: preview.name };
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-7 sm:px-6 lg:py-10">
@@ -29,7 +35,7 @@ export function UserDetailsPage() {
         </div>
 
         <Button asChild variant="outline" className="gap-2">
-          <Link to="/admin/users/1/edit">
+          <Link to={`/admin/users/${userId}/edit`}>
             <Edit3 className="size-4" />
             Editar
           </Link>
@@ -46,13 +52,20 @@ export function UserDetailsPage() {
       </Card>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button variant="outline" className="gap-2">
+        <Button
+          onClick={() =>
+            toast.success("Redefinição de acesso solicitada (simulação).")
+          }
+          variant="outline"
+          className="gap-2"
+        >
           <KeyRound className="size-4" />
           Redefinir acesso
         </Button>
 
         <ConfirmDialog
           title="Inativar usuário?"
+          onConfirm={() => toast.success("Inativação da conta simulada.")}
           description="Esta conta não poderá acessar o Lambkin até ser reativada."
           confirmLabel="Inativar"
           destructive

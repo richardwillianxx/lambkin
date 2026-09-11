@@ -1,15 +1,22 @@
+import { NotFoundPage } from "@/app/pages/not-found-page";
 import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { mockQuizResult } from "@/mocks/visual-flows";
+import { mockQuizResult, mockQuizzes } from "@/mocks/visual-flows";
 
 export function QuizResultPage() {
+  const { quizId } = useParams();
+  const { state } = useLocation();
+  const result: typeof mockQuizResult = state?.result ?? mockQuizResult;
+  const quiz = mockQuizzes.find((item) => String(item.id) === quizId);
+  if (!quiz) return <NotFoundPage />;
+  const correct = result.filter((item) => item.correct).length;
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:py-10">
       <Button asChild variant="ghost" className="-ml-3 mb-5 gap-2">
-        <Link to="/quizzes">
+        <Link to={`/quizzes/${quizId}/completed`} state={{ result }}>
           <ArrowLeft className="size-4" />
           Voltar
         </Link>
@@ -18,11 +25,12 @@ export function QuizResultPage() {
       <h1 className="text-3xl font-semibold">Resultado do quiz</h1>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        Conhecimentos Bíblicos · 8 de 10 respostas corretas.
+        {quiz.title} · {correct} de {result.length} respostas corretas
+        (simulação).
       </p>
 
       <div className="mt-8 space-y-4">
-        {mockQuizResult.map((item, index) => (
+        {result.map((item, index) => (
           <Card key={item.question}>
             <CardContent className="p-5">
               <div className="flex gap-4">

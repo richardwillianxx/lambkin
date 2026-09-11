@@ -1,5 +1,10 @@
+import { useState } from "react";
+import { GuardianDialog } from "@/features/people/components/guardian-dialog";
+import { mockPeople } from "@/mocks/admin";
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
 import { ArrowLeft, Save, ShieldCheck, UserRoundPlus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { FormField } from "@/components/shared/form-field";
 import { FormSection } from "@/components/shared/form-section";
@@ -20,6 +25,10 @@ type PersonFormPageProps = {
 
 function PersonFormPage({ mode }: PersonFormPageProps) {
   const editing = mode === "edit";
+  const { personId } = useParams();
+  const person = mockPeople.find((item) => String(item.id) === personId);
+  const [guardian, setGuardian] = useState("");
+  if (editing && !person) return <NotFoundPage />;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
@@ -48,7 +57,13 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
         </p>
       </header>
 
-      <form className="space-y-5">
+      <form
+        className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          toast.success("Pessoa salva (simulação).");
+        }}
+      >
         <FormSection
           title="Dados pessoais"
           description="Informações básicas da pessoa."
@@ -57,7 +72,7 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
             <FormField label="Nome completo" htmlFor="full-name" required>
               <Input
                 id="full-name"
-                defaultValue={editing ? "Richard Willian" : ""}
+                defaultValue={editing ? person?.name : ""}
                 placeholder="Nome completo"
               />
             </FormField>
@@ -70,7 +85,7 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
             >
               <Input
                 id="preferred-name"
-                defaultValue={editing ? "Richard" : ""}
+                defaultValue={editing ? person?.name.split(" ")[0] : ""}
                 placeholder="Como deseja ser chamado"
               />
             </FormField>
@@ -144,7 +159,9 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
             <FormField label="Nome de usuário" htmlFor="username">
               <Input
                 id="username"
-                defaultValue={editing ? "richard" : ""}
+                defaultValue={
+                  editing ? person?.name.split(" ")[0].toLowerCase() : ""
+                }
                 placeholder="usuario"
               />
             </FormField>
@@ -175,7 +192,7 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
 
               <div className="flex-1">
                 <p className="text-sm font-semibold">
-                  Nenhum responsável selecionado
+                  {guardian || "Nenhum responsável selecionado"}
                 </p>
 
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -183,14 +200,19 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
                   responsável à conta.
                 </p>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-4 bg-white"
-                >
-                  Adicionar responsável
-                </Button>
+                <GuardianDialog
+                  onSelect={setGuardian}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-4 bg-white"
+                    >
+                      Adicionar responsável
+                    </Button>
+                  }
+                />
               </div>
             </div>
           </div>
@@ -201,7 +223,11 @@ function PersonFormPage({ mode }: PersonFormPageProps) {
             <Link to="/admin/people">Cancelar</Link>
           </Button>
 
-          <Button type="button" className="gap-2">
+          <Button
+            onClick={() => toast.success("Pessoa salva (simulação).")}
+            type="button"
+            className="gap-2"
+          >
             <Save className="size-4" />
             {editing ? "Salvar alterações" : "Cadastrar pessoa"}
           </Button>

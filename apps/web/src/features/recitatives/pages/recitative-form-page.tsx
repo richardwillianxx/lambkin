@@ -1,5 +1,8 @@
+import { mockRecitatives } from "@/mocks/visual-flows";
+import { NotFoundPage } from "@/app/pages/not-found-page";
+import { toast } from "sonner";
 import { ArrowLeft, Save } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { FormField } from "@/components/shared/form-field";
 import { FormSection } from "@/components/shared/form-section";
@@ -7,6 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export function RecitativeFormPage() {
+  const { recitativeId } = useParams();
+  const item = mockRecitatives.find(
+    (entry) => String(entry.id) === recitativeId,
+  );
+  if (recitativeId && !item) return <NotFoundPage />;
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
       <Button
@@ -20,7 +28,9 @@ export function RecitativeFormPage() {
         </Link>
       </Button>
 
-      <h1 className="text-3xl font-semibold">Novo recitativo</h1>
+      <h1 className="text-3xl font-semibold">
+        {recitativeId ? "Editar recitativo" : "Novo recitativo"}
+      </h1>
 
       <p className="mt-2 text-sm text-muted-foreground">
         Cadastre o participante e a passagem do recitativo.
@@ -32,6 +42,7 @@ export function RecitativeFormPage() {
             <FormField label="Pessoa" htmlFor="person" required>
               <select
                 id="person"
+                defaultValue={item?.person}
                 className="h-10 rounded-md border border-input bg-white px-3 text-sm"
               >
                 <option>João Silva</option>
@@ -43,6 +54,7 @@ export function RecitativeFormPage() {
             <FormField label="Gênero" htmlFor="gender">
               <select
                 id="gender"
+                defaultValue={item?.gender}
                 className="h-10 rounded-md border border-input bg-white px-3 text-sm"
               >
                 <option>Masculino</option>
@@ -66,6 +78,7 @@ export function RecitativeFormPage() {
             >
               <select
                 id="assistant"
+                defaultValue={item?.assistant}
                 className="h-10 rounded-md border border-input bg-white px-3 text-sm"
               >
                 <option>Carlos</option>
@@ -80,6 +93,7 @@ export function RecitativeFormPage() {
             <FormField label="Conjunto" htmlFor="group" required>
               <select
                 id="group"
+                defaultValue={item?.group.split(" ")[0]}
                 className="h-10 rounded-md border border-input bg-white px-3 text-sm"
               >
                 <option>Primeiro</option>
@@ -90,11 +104,19 @@ export function RecitativeFormPage() {
             </FormField>
 
             <FormField label="Passagem" htmlFor="passage" required>
-              <Input id="passage" placeholder="Ex.: João 3:16" />
+              <Input
+                id="passage"
+                defaultValue={item?.passage}
+                placeholder="Ex.: João 3:16"
+              />
             </FormField>
 
             <FormField label="Data" htmlFor="date" required>
-              <Input id="date" type="date" />
+              <Input
+                id="date"
+                defaultValue={item?.date.split("/").reverse().join("-")}
+                type="date"
+              />
             </FormField>
 
             <FormField label="Após" htmlFor="after">
@@ -116,7 +138,10 @@ export function RecitativeFormPage() {
             <Link to="/recitatives">Cancelar</Link>
           </Button>
 
-          <Button className="gap-2">
+          <Button
+            onClick={() => toast.success("Alterações salvas (simulação).")}
+            className="gap-2"
+          >
             <Save className="size-4" />
             Salvar recitativo
           </Button>
