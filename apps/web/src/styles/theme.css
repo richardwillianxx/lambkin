@@ -54,7 +54,7 @@
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
 
-  /* Escala da marca (mantida para classes existentes, agora em verde) */
+  /* Escala da marca (azul) */
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);
   --color-brand-200: var(--brand-200);
@@ -84,132 +84,139 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Standard Light (padrão)                                             */
+/* Standard Light (padrão) — identidade azul original do Lambkin       */
 /* ------------------------------------------------------------------ */
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  --background: #f7f7f3;
-  --foreground: #202522;
+  --background: #f7f9fd;
+  --foreground: #202a39;
 
   --surface: #ffffff;
-  --surface-subtle: #f1f3ef;
+  --surface-subtle: #eef3fa;
 
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface);
   --popover-foreground: var(--foreground);
 
-  --primary: #285c4d;
+  --primary: #638ecb;
   --primary-foreground: #ffffff;
-  --primary-hover: #214e41;
-  --primary-active: #1b4136;
-  --primary-soft: #e8f1ed;
-  --primary-soft-hover: #ddebe5;
+  --primary-hover: #557fbd;
+  --primary-active: #395886;
+  --primary-soft: #e4ecf8;
+  --primary-soft-hover: #d5deef;
 
-  --secondary: var(--primary-soft);
-  --secondary-foreground: var(--primary);
+  --secondary: #d5deef;
+  --secondary-foreground: #2d466c;
 
-  --muted: var(--surface-subtle);
-  --muted-foreground: #5f6863;
-  --text-secondary: #5f6863;
-  --text-muted: #7a817d;
+  --muted: #e8eef7;
+  --muted-foreground: #657185;
+  --text-secondary: #657185;
+  --text-muted: #7d8799;
 
-  --accent: var(--primary-soft);
-  --accent-foreground: var(--primary);
+  --accent: #b1c9ef;
+  --accent-foreground: #263f63;
 
   --highlight: #c9a66b;
   --highlight-foreground: #2b2416;
 
-  --destructive: #b84d4d;
+  --destructive: #b95454;
   --destructive-foreground: #ffffff;
-  --success: #3f7c61;
+  --success: #4f7865;
   --success-foreground: #ffffff;
-  --warning: #b47a32;
+  --warning: #a87536;
   --warning-foreground: #ffffff;
 
-  --border: #e2e5e1;
-  --border-strong: #d2d7d3;
-  --input: #d2d7d3;
-  --ring: #285c4d;
+  --border: #d6e0ef;
+  --border-strong: #c3d0e3;
+  --input: #cbd8e9;
+  --ring: #638ecb;
 
-  --brand-50: #f1f6f3;
-  --brand-100: #e8f1ed;
-  --brand-200: #c8ddd3;
-  --brand-300: #8fb8a6;
-  --brand-400: #3f7c61;
-  --brand-500: #285c4d;
+  --brand-50: #f0f3fa;
+  --brand-100: #d5deef;
+  --brand-200: #b1c9ef;
+  --brand-300: #8aaee0;
+  --brand-400: #638ecb;
+  --brand-500: #395886;
 
-  --sidebar: #f7f7f3;
-  --sidebar-foreground: #3d4541;
-  --sidebar-primary: #285c4d;
+  --sidebar: #f8fafd;
+  --sidebar-foreground: #36445a;
+  --sidebar-primary: #395886;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f1ed;
-  --sidebar-accent-foreground: #285c4d;
-  --sidebar-border: #e2e5e1;
-  --sidebar-ring: #285c4d;
+  --sidebar-accent: #e8eef7;
+  --sidebar-accent-foreground: #2d466c;
+  --sidebar-border: #dce5f1;
+  --sidebar-ring: #638ecb;
 
-  --shadow-card-value: 0 1px 2px rgb(32 37 34 / 4%), 0 4px 16px rgb(32 37 34 / 4%);
-  --shadow-card-hover-value: 0 2px 4px rgb(32 37 34 / 5%), 0 10px 28px rgb(32 37 34 / 7%);
+  --shadow-card-value: 0 1px 2px rgb(38 63 99 / 4%), 0 8px 24px rgb(38 63 99 / 5%);
+  --shadow-card-hover-value: 0 2px 4px rgb(38 63 99 / 5%), 0 12px 32px rgb(38 63 99 / 8%);
 }
 
 /* ------------------------------------------------------------------ */
-/* Standard Dark                                                       */
+/* Standard Dark — mesma identidade azul, adaptada para fundo escuro   */
 /* ------------------------------------------------------------------ */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #111613;
-  --foreground: #f1f4f2;
+  --background: #0f141c;
+  --foreground: #eef2f8;
 
-  --surface: #181e1b;
-  --surface-subtle: #1e2622;
+  --surface: #161d28;
+  --surface-subtle: #1c2532;
 
-  --primary: #75b79d;
-  --primary-foreground: #0f1a15;
-  --primary-hover: #8ac7af;
-  --primary-active: #9fd3bf;
-  --primary-soft: #22362e;
-  --primary-soft-hover: #2a4238;
+  --primary: #8aaee0;
+  --primary-foreground: #0f1a2b;
+  --primary-hover: #a3c0e8;
+  --primary-active: #b1c9ef;
+  --primary-soft: #1f2d44;
+  --primary-soft-hover: #263752;
 
-  --muted-foreground: #b7c0bb;
-  --text-secondary: #b7c0bb;
-  --text-muted: #8d9892;
+  --secondary: #1f2d44;
+  --secondary-foreground: #c6d6ef;
+
+  --muted: #1c2532;
+  --muted-foreground: #b4bfd0;
+  --text-secondary: #b4bfd0;
+  --text-muted: #8a96a8;
+
+  --accent: #263752;
+  --accent-foreground: #c6d6ef;
 
   --highlight: #d2b477;
   --highlight-foreground: #1d1810;
 
-  --destructive: #df7777;
+  --destructive: #e07b7b;
   --destructive-foreground: #1f0f0f;
-  --success: #70b48f;
+  --success: #7db59b;
   --success-foreground: #0f1a15;
   --warning: #d4a45d;
   --warning-foreground: #1d1608;
 
-  --border: #2c3631;
-  --border-strong: #3a4640;
-  --input: #3a4640;
-  --ring: #75b79d;
+  --border: #283345;
+  --border-strong: #36435a;
+  --input: #36435a;
+  --ring: #8aaee0;
 
-  --brand-50: #1a2420;
-  --brand-100: #22362e;
-  --brand-200: #2e4a3e;
-  --brand-300: #4f8a72;
-  --brand-400: #75b79d;
-  --brand-500: #8ac7af;
+  --brand-50: #182233;
+  --brand-100: #1f2d44;
+  --brand-200: #2d4266;
+  --brand-300: #4c6fa3;
+  --brand-400: #8aaee0;
+  --brand-500: #b1c9ef;
 
-  --sidebar: #141a17;
-  --sidebar-foreground: #c9d1cc;
-  --sidebar-primary: #75b79d;
-  --sidebar-primary-foreground: #0f1a15;
-  --sidebar-accent: #22362e;
-  --sidebar-accent-foreground: #8ac7af;
-  --sidebar-border: #2c3631;
-  --sidebar-ring: #75b79d;
+  --sidebar: #121822;
+  --sidebar-foreground: #c3cddb;
+  --sidebar-primary: #8aaee0;
+  --sidebar-primary-foreground: #0f1a2b;
+  --sidebar-accent: #1f2d44;
+  --sidebar-accent-foreground: #a3c0e8;
+  --sidebar-border: #283345;
+  --sidebar-ring: #8aaee0;
 
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 30%);
-  --shadow-card-hover-value: 0 2px 4px rgb(0 0 0 / 35%), 0 10px 28px rgb(0 0 0 / 30%);
+  --shadow-card-hover-value: 0 2px 4px rgb(0 0 0 / 35%), 0 12px 32px rgb(0 0 0 / 30%);
 }
 
 /* ------------------------------------------------------------------ */
