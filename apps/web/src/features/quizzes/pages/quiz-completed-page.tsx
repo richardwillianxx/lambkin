@@ -18,6 +18,7 @@ export function QuizCompletedPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-7 sm:px-6 lg:py-10">
       <LambkinState
+        variant="quiz-completed"
         compact
         eyebrow="Quiz concluído"
         title="Mandou muito bem!"

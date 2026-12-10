@@ -11,6 +11,7 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <LambkinState
+      variant="empty"
       compact
       title={title}
       description={description}

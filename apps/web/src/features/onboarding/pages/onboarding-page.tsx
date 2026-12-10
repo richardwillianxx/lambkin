@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 
-import lambkinImage from "@/assets/illustrations/login/lambkin-welcome.png";
+import lambkinImage from "@/assets/illustrations/states/lambkin-onboarding.png";
 
 const features = [
   {
@@ -30,7 +30,7 @@ export function OnboardingPage() {
         <img
           src={lambkinImage}
           alt=""
-          className="mb-4 h-44 w-44 object-contain"
+          className="mb-4 size-52 object-contain"
         />
 
         <p className="text-sm font-medium text-primary">Bem-vindo ao Lambkin</p>

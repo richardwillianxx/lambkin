@@ -6,6 +6,7 @@ export function LoadingPage() {
   return (
     <main className="min-h-screen bg-background px-6">
       <LambkinState
+        variant="loading"
         eyebrow="Só um instante"
         title="Preparando tudo para você."
         description="Estamos carregando as informações da sua comunidade."

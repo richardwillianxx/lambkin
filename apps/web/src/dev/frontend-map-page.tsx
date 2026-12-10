@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { mockPosts } from "@/mocks/posts";
@@ -146,6 +147,17 @@ export function FrontendMapPage() {
           </Card>
         ))}
       </div>
+      <section aria-label="Demonstração de estado vazio">
+        <EmptyState
+          title="Nenhum item para exibir"
+          description="Demonstração do estado vazio com a ilustração oficial do Lambkin."
+          action={
+            <Button asChild variant="outline">
+              <Link to="/feed">Voltar ao início</Link>
+            </Button>
+          }
+        />
+      </section>
     </main>
   );
 }

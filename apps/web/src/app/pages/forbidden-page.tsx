@@ -8,6 +8,7 @@ export function ForbiddenPage() {
   return (
     <main className="min-h-screen bg-background px-6">
       <LambkinState
+        variant="forbidden"
         eyebrow="Acesso restrito"
         title="Você não pode acessar esta área."
         description="Sua conta não possui permissão para visualizar este conteúdo."

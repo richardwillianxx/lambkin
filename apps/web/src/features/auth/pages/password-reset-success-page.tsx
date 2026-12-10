@@ -8,6 +8,7 @@ export function PasswordResetSuccessPage() {
   return (
     <main className="min-h-screen px-6">
       <LambkinState
+        variant="success"
         eyebrow="Tudo certo"
         title="Sua senha foi alterada."
         description="Agora você já pode acessar o Lambkin utilizando sua nova senha."

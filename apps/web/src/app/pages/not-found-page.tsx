@@ -10,6 +10,7 @@ export function NotFoundPage() {
   return (
     <main className="min-h-screen bg-background px-6">
       <LambkinState
+        variant="not-found"
         eyebrow="Erro 404"
         title="Acho que este caminho se perdeu."
         description="A página que você tentou acessar não existe ou não está mais disponível."

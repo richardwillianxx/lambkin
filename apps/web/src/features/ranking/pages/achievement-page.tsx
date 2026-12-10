@@ -9,6 +9,7 @@ export function AchievementPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <LambkinState
+        variant="achievement"
         eyebrow="Nova conquista"
         title="Você entrou no Top 5!"
         description="Seu desempenho nos quizzes colocou você entre os cinco melhores participantes."

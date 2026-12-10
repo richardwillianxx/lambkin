@@ -1,5 +1,6 @@
 import { CalendarDays, Heart, ImageIcon, Sparkles, Trophy } from "lucide-react";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -264,6 +265,20 @@ function DesignSystemPage() {
                 <Skeleton className="h-3 w-full" />
                 <Skeleton className="h-3 w-4/5" />
               </div>
+            </CardContent>
+          </Card>
+        </section>
+        <section aria-labelledby="empty-state-heading" className="space-y-4">
+          <h2 id="empty-state-heading" className="text-xl font-semibold">
+            Estado vazio
+          </h2>
+
+          <Card className="border-border/80 shadow-[var(--shadow-card)]">
+            <CardContent>
+              <EmptyState
+                title="Nenhuma publicação por aqui"
+                description="Quando houver novidades, elas aparecerão neste espaço."
+              />
             </CardContent>
           </Card>
         </section>

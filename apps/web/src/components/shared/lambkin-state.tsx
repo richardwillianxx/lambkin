@@ -1,9 +1,28 @@
 import type { ReactNode } from "react";
 
-import lambkinImage from "@/assets/illustrations/login/lambkin-welcome.png";
+import achievementImage from "@/assets/illustrations/states/lambkin-achievement.png";
+import emptyImage from "@/assets/illustrations/states/lambkin-empty.png";
+import forbiddenImage from "@/assets/illustrations/states/lambkin-forbidden.png";
+import loadingImage from "@/assets/illustrations/states/lambkin-loading.png";
+import notFoundImage from "@/assets/illustrations/states/lambkin-not-found.png";
+import onboardingImage from "@/assets/illustrations/states/lambkin-onboarding.png";
+import quizCompletedImage from "@/assets/illustrations/states/lambkin-quiz-completed.png";
+import successImage from "@/assets/illustrations/states/lambkin-success.png";
 import { cn } from "@/lib/utils";
 
+const illustrations = {
+  onboarding: onboardingImage,
+  loading: loadingImage,
+  empty: emptyImage,
+  "not-found": notFoundImage,
+  forbidden: forbiddenImage,
+  success: successImage,
+  "quiz-completed": quizCompletedImage,
+  achievement: achievementImage,
+} satisfies Record<string, string>;
+
 type LambkinStateProps = {
+  variant: keyof typeof illustrations;
   eyebrow?: string;
   title: string;
   description: string;
@@ -14,6 +33,7 @@ type LambkinStateProps = {
 };
 
 export function LambkinState({
+  variant,
   eyebrow,
   title,
   description,
@@ -33,13 +53,13 @@ export function LambkinState({
       <div
         className={cn(
           "relative mb-6 flex items-center justify-center",
-          compact ? "size-32" : "size-44",
+          compact ? "size-40" : "size-52",
         )}
       >
         <div className="absolute inset-4 rounded-full bg-primary-soft blur-2xl" />
 
         <img
-          src={lambkinImage}
+          src={illustrations[variant]}
           alt=""
           className="relative z-10 h-full w-full object-contain"
         />
