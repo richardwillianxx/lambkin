@@ -4,13 +4,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRecitativeDto, UpdateRecitativeDto } from './dto/recitative.dto';
 
 @Injectable()
 export class RecitativesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async create(user: AccessTokenPayload, dto: CreateRecitativeDto) {
     const congregationId = await this.resolveCongregationForCreate(
@@ -20,7 +24,7 @@ export class RecitativesService {
 
     const recitativeDate = this.parseDate(dto.recitativeDate);
 
-    return this.prisma.recitatives.create({
+    const recitative = await this.prisma.recitatives.create({
       data: {
         name: dto.name,
         group_number: dto.groupNumber,
@@ -36,6 +40,16 @@ export class RecitativesService {
         status: 'A',
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'RECITATIVE_CREATE',
+      entityType: 'recitative',
+      entityId: recitative.id,
+      metadata: { congregationId },
+    });
+
+    return recitative;
   }
 
   async findAll(user: AccessTokenPayload) {
@@ -154,7 +168,7 @@ export class RecitativesService {
 
     this.ensureCanManage(user, recitative.created_by_user_id);
 
-    return this.prisma.recitatives.update({
+    const updated = await this.prisma.recitatives.update({
       where: {
         id: recitativeId,
       },
@@ -173,6 +187,16 @@ export class RecitativesService {
         reciters_count: dto.recitersCount,
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'RECITATIVE_UPDATE',
+      entityType: 'recitative',
+      entityId: recitativeId,
+      metadata: { fields: Object.keys(dto) },
+    });
+
+    return updated;
   }
 
   async remove(user: AccessTokenPayload, recitativeId: number) {
@@ -187,6 +211,13 @@ export class RecitativesService {
       data: {
         status: 'I',
       },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'RECITATIVE_DELETE',
+      entityType: 'recitative',
+      entityId: recitativeId,
     });
 
     return {

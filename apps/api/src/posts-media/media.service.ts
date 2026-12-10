@@ -2,18 +2,26 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ConfirmMediaUploadDto,
   CreateMediaUploadUrlDto,
 } from './dto/media.dto';
-import { MediaStorageService } from './media-storage.service';
+import {
+  ACCESS_URL_TTL_SECONDS,
+  MediaStorageService,
+  UPLOAD_URL_TTL_SECONDS,
+} from './media-storage.service';
 
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+
   private readonly allowedTypes = new Set([
     'image/jpeg',
     'image/png',
@@ -28,6 +36,7 @@ export class MediaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: MediaStorageService,
+    private readonly audit: AuditService,
   ) {}
 
   async createUploadUrl(
@@ -46,7 +55,7 @@ export class MediaService {
     return {
       storageKey,
       uploadUrl,
-      expiresIn: 300,
+      expiresIn: UPLOAD_URL_TTL_SECONDS,
       requiredHeaders: {
         'Content-Type': dto.mimeType,
       },
@@ -72,7 +81,9 @@ export class MediaService {
       return existing;
     }
 
-    let objectMetadata;
+    let objectMetadata: Awaited<
+      ReturnType<MediaStorageService['getObjectMetadata']>
+    >;
 
     try {
       objectMetadata = await this.storage.getObjectMetadata(dto.storageKey);
@@ -96,7 +107,7 @@ export class MediaService {
       );
     }
 
-    return this.prisma.media.create({
+    const media = await this.prisma.media.create({
       data: {
         uploaded_by_user_id: user.sub,
         storage_key: dto.storageKey,
@@ -106,6 +117,16 @@ export class MediaService {
         status: 'A',
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'MEDIA_UPLOAD',
+      entityType: 'media',
+      entityId: media.id,
+      metadata: { mimeType: media.mime_type, sizeBytes: media.size_bytes },
+    });
+
+    return media;
   }
 
   async getAccessUrl(user: AccessTokenPayload, mediaId: number) {
@@ -147,7 +168,7 @@ export class MediaService {
 
     return {
       url,
-      expiresIn: 300,
+      expiresIn: ACCESS_URL_TTL_SECONDS,
     };
   }
 
@@ -169,8 +190,8 @@ export class MediaService {
       );
     }
 
-    await this.storage.deleteObject(media.storage_key);
-
+    // Banco primeiro: se a remoção no S3 falhar, a mídia já não aparece em
+    // lugar nenhum e o objeto órfão pode ser limpo depois.
     await this.prisma.$transaction([
       this.prisma.post_media.updateMany({
         where: {
@@ -191,6 +212,21 @@ export class MediaService {
         },
       }),
     ]);
+
+    try {
+      await this.storage.deleteObject(media.storage_key);
+    } catch (error) {
+      this.logger.error(
+        `Falha ao remover objeto ${media.storage_key} do S3: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'MEDIA_DELETE',
+      entityType: 'media',
+      entityId: mediaId,
+    });
 
     return {
       message: 'Mídia removida.',

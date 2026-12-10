@@ -1,113 +1,171 @@
+import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { mockQuizResult, mockQuizzes } from "@/mocks/visual-flows";
-import { NotFoundPage } from "@/app/pages/not-found-page";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 
+import { PageContainer } from "@/components/shared/page-header";
+import { DetailSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
-
-const answerOptions = [
-  ["Abraão", "Moisés", "Noé", "Davi"],
-  ["Davi", "Moisés", "José", "Daniel"],
-  ["José", "Daniel", "Noé", "Abraão"],
-];
+import { useQuiz, useSubmitAttempt } from "@/features/quizzes/api";
+import { cn } from "@/lib/utils";
 
 export function QuizPlayPage() {
-  const { quizId } = useParams();
+  const quizId = Number(useParams().quizId);
   const navigate = useNavigate();
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState<string[]>([]);
-  const quiz = mockQuizzes.find((item) => String(item.id) === quizId);
-  if (!quiz) return <NotFoundPage />;
-  const question = mockQuizResult[questionIndex];
-  function advance() {
-    if (!selectedAnswers[questionIndex]) return;
-    if (questionIndex < mockQuizResult.length - 1) {
-      setQuestionIndex(questionIndex + 1);
-      return;
-    }
-    const result = mockQuizResult.map((item, index) => ({
-      ...item,
-      answer: selectedAnswers[index],
-      correct: selectedAnswers[index] === item.correctAnswer,
-    }));
-    navigate(`/quizzes/${quizId}/completed`, { state: { result } });
-  }
-  return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
-      <p className="text-sm font-semibold text-primary">{quiz.title}</p>
+  const quiz = useQuiz(quizId);
+  const submit = useSubmitAttempt();
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
 
-      <div className="mt-5 h-2 overflow-hidden rounded-full bg-primary-soft">
+  if (quiz.isPending)
+    return (
+      <PageContainer size="narrow">
+        <DetailSkeleton />
+      </PageContainer>
+    );
+  if (quiz.isError)
+    return (
+      <PageContainer size="narrow">
+        <QueryError error={quiz.error} />
+      </PageContainer>
+    );
+
+  const data = quiz.data;
+  const questions = data.quiz_questions;
+
+  if (
+    data.quiz_state !== "ACTIVE" ||
+    data.myAttemptsCount >= data.max_attempts ||
+    questions.length === 0
+  ) {
+    return <Navigate to={`/quizzes/${quizId}`} replace />;
+  }
+
+  const question = questions[index];
+  const selected = answers[question.id];
+  const isLast = index === questions.length - 1;
+  const answeredCount = Object.keys(answers).length;
+
+  function finish() {
+    submit.mutate(
+      {
+        quizId,
+        answers: questions.map((item) => ({
+          questionId: item.id,
+          selectedOptionId: answers[item.id],
+        })),
+      },
+      {
+        onSuccess: (result) =>
+          navigate(`/quizzes/${quizId}/completed`, {
+            replace: true,
+            state: { result, title: data.title },
+          }),
+      },
+    );
+  }
+
+  return (
+    <PageContainer size="narrow" className="lg:py-14">
+      <p className="text-sm font-semibold text-primary">{data.title}</p>
+
+      <div
+        className="mt-5 h-2 overflow-hidden rounded-full bg-primary-soft"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={questions.length}
+        aria-valuenow={index + 1}
+      >
         <div
-          className="h-full rounded-full bg-primary"
-          style={{
-            width: `${((questionIndex + 1) / mockQuizResult.length) * 100}%`,
-          }}
+          className="h-full rounded-full bg-primary transition-[width] duration-300"
+          style={{ width: `${((index + 1) / questions.length) * 100}%` }}
         />
       </div>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        Pergunta {questionIndex + 1} de {mockQuizResult.length} · demonstração
+        Pergunta {index + 1} de {questions.length} · vale {question.points}{" "}
+        pontos
       </p>
 
-      <h1 className="mt-9 text-2xl font-semibold tracking-tight sm:text-3xl">
-        {question.question}
+      <h1 className="mt-9 text-2xl font-semibold tracking-tight whitespace-pre-line sm:text-3xl">
+        {question.question_text}
       </h1>
 
-      <div className="mt-8 space-y-3">
-        {answerOptions[questionIndex].map((answer, index) => {
-          const selected = selectedAnswers[questionIndex] === answer;
-
+      <div
+        className="mt-8 space-y-3"
+        role="radiogroup"
+        aria-label="Alternativas"
+      >
+        {question.quiz_options.map((option, optionIndex) => {
+          const isSelected = selected === option.id;
           return (
             <button
-              key={answer}
+              key={option.id}
               type="button"
-              aria-pressed={selected}
+              role="radio"
+              aria-checked={isSelected}
               onClick={() =>
-                setSelectedAnswers((current) => {
-                  const next = [...current];
-                  next[questionIndex] = answer;
-                  return next;
-                })
+                setAnswers((current) => ({
+                  ...current,
+                  [question.id]: option.id,
+                }))
               }
-              className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
-                selected
+              className={cn(
+                "flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all child:p-5",
+                isSelected
                   ? "border-primary bg-primary-soft text-primary"
-                  : "bg-white hover:border-brand-300"
-              }`}
+                  : "border-border bg-surface hover:border-primary/40",
+              )}
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-background font-semibold">
-                {String.fromCharCode(65 + index)}
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-xl font-semibold",
+                  isSelected
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted",
+                )}
+              >
+                {String.fromCharCode(65 + optionIndex)}
               </span>
-
-              <span className="font-medium">{answer}</span>
+              <span className="font-medium">{option.option_text}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-10 flex justify-between">
+      <div className="mt-10 flex justify-between gap-3">
         <Button
-          disabled={questionIndex === 0}
-          onClick={() => setQuestionIndex(questionIndex - 1)}
           variant="outline"
-          className="gap-2"
+          disabled={index === 0 || submit.isPending}
+          onClick={() => setIndex(index - 1)}
         >
           <ArrowLeft className="size-4" />
           Anterior
         </Button>
 
-        <Button
-          disabled={!selectedAnswers[questionIndex]}
-          onClick={advance}
-          className="gap-2"
-        >
-          {questionIndex === mockQuizResult.length - 1
-            ? "Finalizar quiz"
-            : "Próxima pergunta"}
-          <ArrowRight className="size-4" />
-        </Button>
+        {isLast ? (
+          <Button
+            onClick={finish}
+            disabled={answeredCount < questions.length || submit.isPending}
+          >
+            {submit.isPending && (
+              <LoaderCircle className="size-4 animate-spin" />
+            )}
+            Finalizar quiz
+          </Button>
+        ) : (
+          <Button disabled={!selected} onClick={() => setIndex(index + 1)}>
+            Próxima
+            <ArrowRight className="size-4" />
+          </Button>
+        )}
       </div>
-    </div>
+
+      {isLast && answeredCount < questions.length && (
+        <p className="mt-4 text-right text-xs text-muted-foreground">
+          Responda todas as perguntas para finalizar ({answeredCount}/
+          {questions.length}).
+        </p>
+      )}
+    </PageContainer>
   );
 }

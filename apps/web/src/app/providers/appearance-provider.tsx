@@ -50,7 +50,11 @@ export function AppearanceProvider({
   }, []);
 
   const resolvedTheme: ResolvedTheme =
-    themeMode === "SYSTEM" ? systemTheme : themeMode === "DARK" ? "dark" : "light";
+    themeMode === "SYSTEM"
+      ? systemTheme
+      : themeMode === "DARK"
+        ? "dark"
+        : "light";
 
   const isChildModeLocked = isChildModeRequired(userBirthDate);
   const experienceMode: ExperienceMode = isChildModeLocked

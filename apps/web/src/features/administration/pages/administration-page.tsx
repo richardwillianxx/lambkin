@@ -1,93 +1,97 @@
-import {
-  BookOpen,
-  ClipboardList,
-  FileClock,
-  ShieldCheck,
-  Trophy,
-  UserCog,
-  Users,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { adminNavigation } from "@/app/layouts/navigation";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAccounts, usePeople } from "@/features/people/api";
+import { useCongregations } from "@/features/congregations/api";
 
-const sections = [
-  {
-    title: "Pessoas",
-    description: "Cadastros, membros e responsáveis.",
-    icon: Users,
-    to: "/admin/people",
-  },
-  {
-    title: "Usuários",
-    description: "Contas, acessos e permissões.",
-    icon: UserCog,
-    to: "/admin/users",
-  },
-  {
-    title: "Autorizações de imagem",
-    description: "Controle do uso de imagem dos membros.",
-    icon: ShieldCheck,
-    to: "/admin/image-authorizations",
-  },
-  {
-    title: "Quizzes",
-    description: "Criação e gerenciamento dos quizzes.",
-    icon: Trophy,
-    to: "/quizzes",
-  },
-  {
-    title: "Recitativos",
-    description: "Agenda e gerenciamento dos recitativos.",
-    icon: BookOpen,
-    to: "/recitatives",
-  },
-  {
-    title: "Auditoria",
-    description: "Histórico das principais ações do sistema.",
-    icon: FileClock,
-    to: "/admin/audit",
-  },
-];
+const descriptions: Record<string, string> = {
+  "/admin/people": "Cadastro de membros, responsáveis e contas de acesso.",
+  "/admin/users": "Contas de login: status, verificação e permissões.",
+  "/admin/congregations": "Congregações ativas e seus endereços.",
+  "/admin/image-authorizations": "Quem autorizou o uso de imagem.",
+  "/admin/audit": "Histórico das ações importantes no sistema.",
+};
 
 export function AdministrationPage() {
+  const people = usePeople({ status: "A" });
+  const accounts = useAccounts();
+  const congregations = useCongregations();
+
+  const pendingVerification =
+    accounts.data?.filter(
+      (account) =>
+        account.status === "A" &&
+        !account.email_verified_at &&
+        !account.whatsapp_verified_at,
+    ).length ?? 0;
+
+  const stats = [
+    { label: "Pessoas ativas", value: people.data?.length },
+    { label: "Contas", value: accounts.data?.length },
+    {
+      label: "Aguardando verificação",
+      value: accounts.data ? pendingVerification : undefined,
+    },
+    {
+      label: "Congregações",
+      value: congregations.data?.filter((item) => item.status === "A").length,
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <header className="mb-9">
-        <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-          <ClipboardList className="size-5" />
-        </div>
+    <PageContainer size="wide">
+      <PageHeader
+        eyebrow="Administração"
+        title="Visão geral"
+        description="Gerencie pessoas, contas e congregações."
+      />
 
-        <h1 className="text-3xl font-semibold tracking-tight">Administração</h1>
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <Card
+            key={stat.label}
+            className="border-border/80 py-0 shadow-[var(--shadow-card)]"
+          >
+            <CardContent className="p-5">
+              {stat.value === undefined ? (
+                <Skeleton className="h-8 w-16" />
+              ) : (
+                <p className="text-3xl font-semibold tabular-nums">
+                  {stat.value}
+                </p>
+              )}
+              <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
-        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-          Gerencie pessoas, permissões e os principais recursos da plataforma.
-        </p>
-      </header>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {sections.map((section) => {
-          const Icon = section.icon;
-
-          return (
-            <Link key={section.title} to={section.to}>
-              <Card className="h-full border-border/80 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[var(--shadow-card-hover)]">
-                <CardContent className="p-6">
+      <div className="grid gap-3 md:grid-cols-2">
+        {adminNavigation
+          .filter((item) => item.to !== "/admin")
+          .map((item) => (
+            <Link key={item.to} to={item.to}>
+              <Card className="border-border/80 py-0 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)]">
+                <CardContent className="flex items-center gap-4 p-5">
                   <div className="flex size-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-                    <Icon className="size-5" />
+                    <item.icon className="size-5" />
                   </div>
-
-                  <h2 className="mt-5 font-semibold">{section.title}</h2>
-
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    {section.description}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{item.label}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {descriptions[item.to]}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-4 text-muted-foreground" />
                 </CardContent>
               </Card>
             </Link>
-          );
-        })}
+          ))}
       </div>
-    </div>
+    </PageContainer>
   );
 }

@@ -1,86 +1,119 @@
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { mockUsers } from "@/mocks/admin";
-import { MoreHorizontal, Plus, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
+import { NativeSelect } from "@/components/shared/native-select";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { ListSkeleton, QueryError } from "@/components/shared/query-states";
+import { SearchInput } from "@/components/shared/search-input";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { useAccounts } from "@/features/people/api";
+import type { RecordStatus } from "@/lib/api/types";
+import { formatRelative, roleLabels } from "@/lib/format";
 
 export function UsersPage() {
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<RecordStatus | "">("");
+  const accounts = useAccounts({
+    search: search || undefined,
+    status: status || undefined,
+  });
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-primary">Administração</p>
+    <PageContainer size="wide">
+      <PageHeader
+        backTo="/admin"
+        backLabel="Administração"
+        title="Contas"
+        description="Para criar uma conta, abra o cadastro da pessoa em Pessoas."
+      />
 
-          <h1 className="mt-1 text-3xl font-semibold">Usuários</h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Gerencie contas, funções e estado de acesso.
-          </p>
-        </div>
-
-        <Button asChild className="gap-2">
-          <Link to="/admin/users/new">
-            <Plus className="size-4" />
-            Nova conta
-          </Link>
-        </Button>
-      </header>
-
-      <div className="relative mt-7 max-w-md">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-
-        <Input
+      <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_180px]">
+        <SearchInput
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar usuário..."
-          className="h-11 bg-white pl-10"
+          onChange={setSearch}
+          placeholder="Buscar por usuário ou nome"
         />
+        <NativeSelect
+          aria-label="Situação"
+          value={status}
+          onChange={(event) =>
+            setStatus(event.target.value as RecordStatus | "")
+          }
+        >
+          <option value="">Todas</option>
+          <option value="A">Ativas</option>
+          <option value="I">Inativas</option>
+        </NativeSelect>
       </div>
 
-      <Card className="mt-6 overflow-hidden border-border/80 shadow-[var(--shadow-card)]">
-        <CardContent className="divide-y p-0">
-          {mockUsers
-            .filter((item) =>
-              [item.name, item.username, item.role]
-                .join(" ")
-                .toLocaleLowerCase("pt-BR")
-                .includes(search.toLocaleLowerCase("pt-BR")),
-            )
-            .map(({ id, name, initials, username, role, status }) => (
-              <div
-                key={username}
-                className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
-              >
-                <Avatar>
-                  <AvatarFallback className="bg-primary-soft text-primary">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{name}</p>
-                  <p className="text-sm text-muted-foreground">@{username}</p>
-                </div>
-
-                <Badge variant="secondary">{role}</Badge>
-
-                <Badge className="bg-primary-soft text-primary">{status}</Badge>
-
-                <Button asChild variant="ghost" size="icon">
-                  <Link to={`/admin/users/${id}`} aria-label={`Ver ${name}`}>
-                    <MoreHorizontal className="size-4" />
-                  </Link>
-                </Button>
-              </div>
-            ))}
-        </CardContent>
-      </Card>
-    </div>
+      {accounts.isPending ? (
+        <ListSkeleton />
+      ) : accounts.isError ? (
+        <QueryError error={accounts.error} onRetry={() => accounts.refetch()} />
+      ) : accounts.data.length === 0 ? (
+        <EmptyState
+          title="Nenhuma conta encontrada"
+          description="Ajuste a busca ou os filtros."
+        />
+      ) : (
+        <Card className="border-border/80 py-0 shadow-[var(--shadow-card)]">
+          <CardContent className="p-2">
+            <ul>
+              {accounts.data.map((account) => {
+                const verified =
+                  account.email_verified_at || account.whatsapp_verified_at;
+                return (
+                  <li key={account.id}>
+                    <Link
+                      to={`/admin/people/${account.person_id}`}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted"
+                    >
+                      <UserAvatar
+                        name={account.person.full_name}
+                        seed={account.person_id}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          @{account.username}{" "}
+                          <span className="font-normal text-muted-foreground">
+                            · {account.person.full_name}
+                          </span>
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {roleLabels[account.person.role]} ·{" "}
+                          {account.person.congregations.name}
+                          {account.lastSeenAt &&
+                            ` · ativo ${formatRelative(account.lastSeenAt).toLowerCase()}`}
+                        </p>
+                      </div>
+                      <div className="hidden flex-wrap justify-end gap-1.5 sm:flex">
+                        {account.is_system_admin && (
+                          <StatusBadge tone="warning">Admin</StatusBadge>
+                        )}
+                        {!verified && (
+                          <StatusBadge tone="warning">
+                            Não verificada
+                          </StatusBadge>
+                        )}
+                        <StatusBadge
+                          tone={account.status === "A" ? "success" : "danger"}
+                        >
+                          {account.status === "A" ? "Ativa" : "Inativa"}
+                        </StatusBadge>
+                      </div>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </PageContainer>
   );
 }

@@ -2,22 +2,38 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import { CurrentUser } from '../auth/current-user.decorator';
 import type { AccessTokenPayload } from '../auth/auth.types';
+import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ensureSystemAdmin } from '../common/system-admin';
 import { LinkGuardianDto } from './dto/guardian.dto';
-import { CreatePersonDto, UpdatePersonDto } from './dto/person.dto';
-import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
+import {
+  CreatePersonDto,
+  ListPeopleQueryDto,
+  UpdatePersonDto,
+} from './dto/person.dto';
+import {
+  CreateUserDto,
+  ListUsersQueryDto,
+  MarkVerifiedDto,
+  ResetUserPasswordDto,
+  UpdateUserDto,
+} from './dto/user.dto';
 import { PeopleService } from './people.service';
 
+/**
+ * Cadastro de pessoas, contas e responsáveis. Tudo restrito ao System Admin:
+ * dados pessoais (contato, endereço, nascimento) não ficam expostos a todos.
+ * O próprio usuário consulta e edita seus dados em /me.
+ */
 @Controller('people')
 @UseGuards(JwtAuthGuard)
 export class PeopleController {
@@ -28,18 +44,25 @@ export class PeopleController {
     @CurrentUser() user: AccessTokenPayload,
     @Body() dto: CreatePersonDto,
   ) {
-    this.ensureSystemAdmin(user);
-
-    return this.peopleService.createPerson(dto);
+    ensureSystemAdmin(user);
+    return this.peopleService.createPerson(user, dto);
   }
 
   @Get()
-  findAll() {
-    return this.peopleService.findAll();
+  findAll(
+    @CurrentUser() user: AccessTokenPayload,
+    @Query() query: ListPeopleQueryDto,
+  ) {
+    ensureSystemAdmin(user);
+    return this.peopleService.findAll(query);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    ensureSystemAdmin(user);
     return this.peopleService.findOne(id);
   }
 
@@ -49,9 +72,8 @@ export class PeopleController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePersonDto,
   ) {
-    this.ensureSystemAdmin(user);
-
-    return this.peopleService.updatePerson(id, dto);
+    ensureSystemAdmin(user);
+    return this.peopleService.updatePerson(user, id, dto);
   }
 
   @Post(':id/account')
@@ -60,9 +82,8 @@ export class PeopleController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateUserDto,
   ) {
-    this.ensureSystemAdmin(user);
-
-    return this.peopleService.createAccount(id, dto);
+    ensureSystemAdmin(user);
+    return this.peopleService.createAccount(user, id, dto);
   }
 
   @Patch(':id/account')
@@ -71,9 +92,28 @@ export class PeopleController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
   ) {
-    this.ensureSystemAdmin(user);
+    ensureSystemAdmin(user);
+    return this.peopleService.updateAccount(user, id, dto);
+  }
 
-    return this.peopleService.updateAccount(id, dto);
+  @Post(':id/account/password')
+  resetAccountPassword(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ResetUserPasswordDto,
+  ) {
+    ensureSystemAdmin(user);
+    return this.peopleService.resetAccountPassword(user, id, dto);
+  }
+
+  @Post(':id/account/verify')
+  markAccountVerified(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: MarkVerifiedDto,
+  ) {
+    ensureSystemAdmin(user);
+    return this.peopleService.markAccountVerified(user, id, dto);
   }
 
   @Post(':id/guardians')
@@ -82,29 +122,32 @@ export class PeopleController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: LinkGuardianDto,
   ) {
-    this.ensureSystemAdmin(user);
-
-    return this.peopleService.linkGuardian(id, dto);
+    ensureSystemAdmin(user);
+    return this.peopleService.linkGuardian(user, id, dto);
   }
 
   @Delete(':id/guardians/:guardianId')
   unlinkGuardian(
     @CurrentUser() user: AccessTokenPayload,
-    @Param('id', ParseIntPipe)
-    id: number,
-    @Param('guardianId', ParseIntPipe)
-    guardianId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('guardianId', ParseIntPipe) guardianId: number,
   ) {
-    this.ensureSystemAdmin(user);
-
-    return this.peopleService.unlinkGuardian(id, guardianId);
+    ensureSystemAdmin(user);
+    return this.peopleService.unlinkGuardian(user, id, guardianId);
   }
+}
 
-  private ensureSystemAdmin(user: AccessTokenPayload) {
-    if (!user.isSystemAdmin) {
-      throw new ForbiddenException(
-        'Acesso permitido somente para administrador.',
-      );
-    }
+@Controller('users')
+@UseGuards(JwtAuthGuard)
+export class UsersController {
+  constructor(private readonly peopleService: PeopleService) {}
+
+  @Get()
+  findAll(
+    @CurrentUser() user: AccessTokenPayload,
+    @Query() query: ListUsersQueryDto,
+  ) {
+    ensureSystemAdmin(user);
+    return this.peopleService.findAllAccounts(query);
   }
 }

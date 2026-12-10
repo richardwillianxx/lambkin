@@ -788,13 +788,19 @@ check_status \
   "$STATUS" \
   "System Admin consulta todas as congregações"
 
-COUNT="$(
-  json_array_length "$BODY"
+# Verifica os dois IDs em vez de uma contagem exata, para não depender
+# de outros recitativos que existam no banco de desenvolvimento.
+HAS_BOTH="$(
+  python3 -c '
+import json, sys
+ids = {item["id"] for item in json.load(open(sys.argv[1]))}
+print("true" if int(sys.argv[2]) in ids and int(sys.argv[3]) in ids else "false")
+' "$BODY" "$RECITATIVE_ID" "$OTHER_RECITATIVE_ID"
 )"
 
 check_value \
-  "2" \
-  "$COUNT" \
+  "true" \
+  "$HAS_BOTH" \
   "Admin recebe recitativos das duas congregações"
 
 STATUS="$(

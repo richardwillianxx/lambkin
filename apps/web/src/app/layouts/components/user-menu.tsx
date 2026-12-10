@@ -1,19 +1,20 @@
 import {
+  ChevronsUpDown,
+  KeyRound,
   LogOut,
   Monitor,
   Moon,
-  Settings,
   ShieldCheck,
   Sparkles,
   Sun,
   UserRound,
 } from "lucide-react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
+import { useLogout } from "@/app/layouts/use-logout";
 import { useAppearance } from "@/app/providers/use-appearance";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useCurrentUser } from "@/app/providers/use-auth";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -26,10 +27,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { isThemeMode } from "@/lib/appearance/appearance";
+import { isAdmin } from "@/lib/permissions";
 
 export function UserMenu({ compact = false }: { compact?: boolean }) {
-  const navigate = useNavigate();
-  const [logoutOpen, setLogoutOpen] = useState(false);
+  const user = useCurrentUser();
+  const { requestLogout, logoutDialog } = useLogout();
   const {
     themeMode,
     setThemeMode,
@@ -37,6 +39,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
     setExperienceMode,
     isChildModeLocked,
   } = useAppearance();
+
   return (
     <>
       <DropdownMenu>
@@ -46,59 +49,66 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             aria-label="Menu do usuário"
             className={
               compact
-                ? "rounded-full"
-                : "flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors hover:bg-sidebar-accent"
+                ? "rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                : "flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             }
           >
-            <div className="flex size-9 items-center justify-center rounded-full bg-brand-300 font-semibold text-white">
-              RW
-            </div>
+            <UserAvatar
+              name={user.fullName}
+              seed={user.id}
+              size={compact ? "default" : "default"}
+            />
 
             {!compact && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">
-                  Richard Willian
-                </p>
-
-                <p className="truncate text-xs text-muted-foreground">
-                  Congregação do Planalto
-                </p>
-              </div>
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {user.preferredName}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {user.congregation.name}
+                  </p>
+                </div>
+                <ChevronsUpDown className="size-4 text-muted-foreground" />
+              </>
             )}
-
-            {!compact && <UserRound className="size-4 text-muted-foreground" />}
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent side="top" align="start" className="w-60">
-          <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
+        <DropdownMenuContent
+          side={compact ? "bottom" : "top"}
+          align={compact ? "end" : "start"}
+          className="w-64"
+        >
+          <DropdownMenuLabel className="font-normal">
+            <p className="truncate text-sm font-semibold">{user.fullName}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              @{user.username}
+            </p>
+          </DropdownMenuLabel>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem asChild>
             <Link to="/profile">
               <UserRound className="size-4" />
-              Perfil
+              Meu perfil
             </Link>
           </DropdownMenuItem>
 
           <DropdownMenuItem asChild>
-            <Link to="/profile/edit">
-              <Settings className="size-4" />
-              Configurações
+            <Link to="/profile/password">
+              <KeyRound className="size-4" />
+              Alterar senha
             </Link>
           </DropdownMenuItem>
 
-          <DropdownMenuItem asChild>
-            <Link to="/admin">
-              <ShieldCheck className="size-4" />
-              Administração
-            </Link>
-          </DropdownMenuItem>
-
-          {import.meta.env.DEV && (
+          {isAdmin(user) && (
             <DropdownMenuItem asChild>
-              <Link to="/dev/frontend-map">Mapa do frontend (dev)</Link>
+              <Link to="/admin">
+                <ShieldCheck className="size-4" />
+                Administração
+              </Link>
             </DropdownMenuItem>
           )}
 
@@ -112,15 +122,24 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
               if (isThemeMode(value)) setThemeMode(value);
             }}
           >
-            <DropdownMenuRadioItem value="SYSTEM">
+            <DropdownMenuRadioItem
+              value="SYSTEM"
+              onSelect={(e) => e.preventDefault()}
+            >
               <Monitor className="size-4" />
               Automático
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="LIGHT">
+            <DropdownMenuRadioItem
+              value="LIGHT"
+              onSelect={(e) => e.preventDefault()}
+            >
               <Sun className="size-4" />
               Claro
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="DARK">
+            <DropdownMenuRadioItem
+              value="DARK"
+              onSelect={(e) => e.preventDefault()}
+            >
               <Moon className="size-4" />
               Escuro
             </DropdownMenuRadioItem>
@@ -136,12 +155,26 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           >
             <Sparkles className="size-4" />
             Modo Jovem
+            {isChildModeLocked && (
+              <span className="ml-auto text-[11px] text-muted-foreground">
+                sempre ativo
+              </span>
+            )}
           </DropdownMenuCheckboxItem>
+
+          {import.meta.env.DEV && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/dev/frontend-map">Mapa do frontend (dev)</Link>
+              </DropdownMenuItem>
+            </>
+          )}
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem
-            onSelect={() => setLogoutOpen(true)}
+            onSelect={requestLogout}
             className="text-destructive focus:text-destructive"
           >
             <LogOut className="size-4" />
@@ -150,18 +183,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ConfirmDialog
-        open={logoutOpen}
-        onOpenChange={setLogoutOpen}
-        title="Sair do Lambkin?"
-        description="Sua sessão atual será encerrada."
-        confirmLabel="Sair"
-        destructive
-        onConfirm={() => {
-          toast.success("Saída simulada.");
-          navigate("/login");
-        }}
-      />
+      {logoutDialog}
     </>
   );
 }

@@ -7,12 +7,17 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AccessTokenPayload } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { CreatePostDto, UpdatePostDto } from './dto/post.dto';
+import {
+  CreatePostDto,
+  ListPostsQueryDto,
+  UpdatePostDto,
+} from './dto/post.dto';
 import { ReactToPostDto } from './dto/reaction.dto';
 import { PostsService } from './posts.service';
 import { AttachMediaDto } from './dto/media.dto';
@@ -28,13 +33,19 @@ export class PostsController {
   }
 
   @Get()
-  findAll() {
-    return this.postsService.findAll();
+  findAll(
+    @CurrentUser() user: AccessTokenPayload,
+    @Query() query: ListPostsQueryDto,
+  ) {
+    return this.postsService.findAll(user, query);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.postsService.findOne(id);
+  findOne(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.postsService.findOne(user, id);
   }
 
   @Patch(':id')

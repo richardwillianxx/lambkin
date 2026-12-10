@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessTokenPayload } from './auth.types';
 
@@ -16,7 +17,9 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: AccessTokenPayload }>();
 
     const authorization = request.headers.authorization;
 
@@ -58,7 +61,12 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Sessão inválida ou expirada.');
     }
 
-    request.user = payload;
+    // O payload pode estar desatualizado (ex.: admin revogado durante os 15 min
+    // de validade do token). O valor do banco é a fonte da verdade.
+    request.user = {
+      ...payload,
+      isSystemAdmin: session.users.is_system_admin,
+    } satisfies AccessTokenPayload;
 
     return true;
   }

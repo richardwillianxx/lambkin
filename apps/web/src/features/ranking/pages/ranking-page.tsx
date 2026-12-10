@@ -1,118 +1,194 @@
+import { Crown, Medal, Trophy } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Crown } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { useCurrentUser } from "@/app/providers/use-auth";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { ListSkeleton, QueryError } from "@/components/shared/query-states";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
-
-const ranking = [
-  ["4", "Gabriel", "GA", "820"],
-  ["5", "Richard", "RW", "860"],
-  ["6", "Marina", "MC", "790"],
-  ["7", "João", "JS", "760"],
-];
+import { useGeneralRanking } from "@/features/ranking/api";
+import type { GeneralRankingEntry } from "@/lib/api/types";
+import { pluralize } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export function RankingPage() {
-  const [tab, setTab] = useState("Geral");
-  return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <header>
-        <p className="text-sm font-medium text-primary">Desempenho</p>
-        <h1 className="mt-1 text-3xl font-semibold">Ranking</h1>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/achievement">Ver minha conquista</Link>
-        </Button>
-      </header>
+  const user = useCurrentUser();
+  const [scope, setScope] = useState<"congregation" | "all">("congregation");
+  const ranking = useGeneralRanking(
+    scope === "congregation" ? user.congregation.id : undefined,
+    100,
+  );
 
-      <div className="mt-6 flex gap-2">
-        {["Geral", "Minha congregação"].map((label) => (
-          <Button
-            key={label}
-            size="sm"
-            variant={tab === label ? "default" : "ghost"}
-            aria-pressed={tab === label}
-            onClick={() => setTab(label)}
+  return (
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quizzes"
+        title="Ranking"
+        description="Soma da melhor pontuação de cada pessoa em cada quiz publicado."
+      />
+
+      <div role="tablist" className="mb-6 inline-flex rounded-xl bg-muted p-1">
+        {[
+          { value: "congregation" as const, label: user.congregation.name },
+          { value: "all" as const, label: "Geral" },
+        ].map((option) => (
+          <button
+            key={option.value}
+            role="tab"
+            type="button"
+            aria-selected={scope === option.value}
+            onClick={() => setScope(option.value)}
+            className={cn(
+              "max-w-[200px] truncate rounded-lg px-4 py-1.5 text-sm font-medium transition-colors",
+              scope === option.value
+                ? "bg-surface text-foreground shadow-sm"
+                : "text-muted-foreground",
+            )}
           >
-            {label}
-          </Button>
+            {option.label}
+          </button>
         ))}
       </div>
 
-      <div className="mt-10 grid grid-cols-3 items-end gap-3 text-center">
-        <Podium name="Ana" initials="AN" points="910" position={2} />
-        <Podium name="Marcos" initials="MA" points="980" position={1} />
-        <Podium name="Lucas" initials="LU" points="870" position={3} />
-      </div>
+      {ranking.isPending ? (
+        <ListSkeleton rows={5} />
+      ) : ranking.isError ? (
+        <QueryError error={ranking.error} onRetry={() => ranking.refetch()} />
+      ) : ranking.data.items.length === 0 ? (
+        <EmptyState
+          title="Ranking vazio por enquanto"
+          description="Quando os quizzes forem respondidos, as posições aparecem aqui."
+        />
+      ) : (
+        <>
+          {ranking.data.me && (
+            <Card className="mb-6 border-0 bg-primary py-0 text-primary-foreground shadow-[var(--shadow-card)]">
+              <CardContent className="flex items-center gap-4 p-5">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-primary-foreground/15 text-lg font-semibold">
+                  #{ranking.data.me.position}
+                </div>
+                <div>
+                  <p className="text-sm opacity-80">Sua posição</p>
+                  <p className="text-lg font-semibold">
+                    {pluralize(ranking.data.me.totalScore, "ponto", "pontos")}{" "}
+                    em{" "}
+                    {pluralize(ranking.data.me.quizzesCount, "quiz", "quizzes")}
+                  </p>
+                </div>
+                <p className="ml-auto hidden text-sm opacity-80 sm:block">
+                  de {ranking.data.totalParticipants} participantes
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
-      <Card className="mt-10 border-border/80 shadow-[var(--shadow-card)]">
-        <CardContent className="divide-y p-0">
-          {ranking.map(([position, name, initials, points]) => {
-            const current = name === "Richard";
+          <Podium entries={ranking.data.items.slice(0, 3)} meId={user.id} />
 
-            return (
-              <div
-                key={position}
-                className={`flex items-center gap-4 px-5 py-4 ${
-                  current ? "bg-primary-soft" : ""
-                }`}
-              >
-                <span className="w-6 text-sm font-semibold text-muted-foreground">
-                  {position}
-                </span>
-
-                <Avatar>
-                  <AvatarFallback className="bg-brand-200 text-primary">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-
-                <span className="flex-1 font-medium">
-                  {name}
-                  {current && " (você)"}
-                </span>
-
-                <span className="font-semibold text-primary">{points} pts</span>
-              </div>
-            );
-          })}
-        </CardContent>
-      </Card>
-    </div>
+          <Card className="border-border/80 py-0 shadow-[var(--shadow-card)]">
+            <CardContent className="p-2 sm:p-3">
+              <ol>
+                {ranking.data.items.map((entry) => (
+                  <RankingRow
+                    key={entry.userId}
+                    entry={entry}
+                    isMe={entry.userId === user.id}
+                  />
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </PageContainer>
   );
 }
 
 function Podium({
-  name,
-  initials,
-  points,
-  position,
+  entries,
+  meId,
 }: {
-  name: string;
-  initials: string;
-  points: string;
-  position: number;
+  entries: GeneralRankingEntry[];
+  meId: number;
 }) {
-  const first = position === 1;
+  if (entries.length < 3) return null;
+  const order = [entries[1], entries[0], entries[2]];
+  const icons = { 1: Crown, 2: Medal, 3: Trophy } as const;
 
   return (
-    <div className={`flex flex-col items-center ${first ? "pb-8" : ""}`}>
-      {first && <Crown className="mb-2 size-6 text-primary" />}
-
-      <Avatar className={first ? "size-16" : "size-12"}>
-        <AvatarFallback className="bg-brand-400 font-semibold text-white">
-          {initials}
-        </AvatarFallback>
-      </Avatar>
-
-      <p className="mt-3 font-semibold">{name}</p>
-      <p className="text-sm text-muted-foreground">{points} pts</p>
-
-      <div
-        className={`mt-4 w-full rounded-t-2xl bg-brand-200 ${
-          first ? "h-24" : position === 2 ? "h-16" : "h-12"
-        }`}
-      />
+    <div className="mb-6 grid grid-cols-3 items-end gap-3">
+      {order.map((entry) => {
+        const Icon = icons[entry.position as 1 | 2 | 3];
+        return (
+          <div
+            key={entry.userId}
+            className={cn(
+              "flex flex-col items-center rounded-2xl border bg-card p-4 text-center shadow-[var(--shadow-card)]",
+              entry.position === 1 && "pb-8",
+              entry.userId === meId && "border-primary",
+            )}
+          >
+            <Icon
+              className={cn(
+                "mb-2 size-5",
+                entry.position === 1
+                  ? "text-highlight"
+                  : "text-muted-foreground",
+              )}
+            />
+            <UserAvatar
+              name={entry.user?.person.full_name}
+              seed={entry.userId}
+              size={entry.position === 1 ? "lg" : "default"}
+            />
+            <p className="mt-2 w-full truncate text-sm font-semibold">
+              {entry.user?.person.preferred_name}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {entry.totalScore} pts
+            </p>
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+function RankingRow({
+  entry,
+  isMe,
+}: {
+  entry: GeneralRankingEntry;
+  isMe: boolean;
+}) {
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-3 py-3",
+        isMe && "bg-primary-soft",
+      )}
+    >
+      <span className="w-7 text-center text-sm font-semibold text-primary tabular-nums">
+        {entry.position}
+      </span>
+      <UserAvatar
+        name={entry.user?.person.full_name}
+        seed={entry.userId}
+        size="sm"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">
+          {entry.user?.person.preferred_name ?? "—"}
+          {isMe && <span className="ml-1 text-xs text-primary">(você)</span>}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {entry.user?.person.congregations?.name} ·{" "}
+          {pluralize(entry.quizzesCount, "quiz", "quizzes")}
+        </p>
+      </div>
+      <span className="text-sm font-semibold tabular-nums">
+        {entry.totalScore} pts
+      </span>
+    </li>
   );
 }

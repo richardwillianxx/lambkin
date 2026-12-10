@@ -2,9 +2,11 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { AccessTokenPayload } from '../auth/auth.types';
+import { getRequestIp } from '../common/request-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogQueryDto } from './dto/audit-log-query.dto';
 
@@ -18,7 +20,7 @@ type AuditMetadataValue =
       [key: string]: AuditMetadataValue;
     };
 
-type CreateAuditLogInput = {
+export type CreateAuditLogInput = {
   userId?: number | null;
   action: string;
   entityType?: string | null;
@@ -31,19 +33,34 @@ type CreateAuditLogInput = {
 
 @Injectable()
 export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Registra um evento de auditoria. Nunca lança erro: uma falha ao auditar
+   * não deve desfazer a operação de negócio que já foi concluída.
+   *
+   * Não incluir em metadata: senhas, hashes, tokens, códigos de verificação.
+   */
   async log(input: CreateAuditLogInput) {
-    return this.prisma.audit_logs.create({
-      data: {
-        user_id: input.userId ?? null,
-        action: input.action,
-        entity_type: input.entityType ?? null,
-        entity_id: input.entityId ?? null,
-        metadata: input.metadata,
-        ip_address: input.ipAddress ?? null,
-      },
-    });
+    try {
+      return await this.prisma.audit_logs.create({
+        data: {
+          user_id: input.userId ?? null,
+          action: input.action,
+          entity_type: input.entityType ?? null,
+          entity_id: input.entityId ?? null,
+          metadata: input.metadata,
+          ip_address: input.ipAddress ?? getRequestIp(),
+        },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Falha ao registrar auditoria ${input.action}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
   }
 
   async findAll(user: AccessTokenPayload, query: AuditLogQueryDto) {

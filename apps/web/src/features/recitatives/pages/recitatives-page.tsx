@@ -1,112 +1,162 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { mockRecitatives } from "@/mocks/visual-flows";
 import { CalendarDays, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { Badge } from "@/components/ui/badge";
+import { useCurrentUser } from "@/app/providers/use-auth";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { ListSkeleton, QueryError } from "@/components/shared/query-states";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useRecitatives } from "@/features/recitatives/api";
+import type { Recitative } from "@/lib/api/types";
+import {
+  bibleReference,
+  formatDayMonth,
+  genderLabels,
+  recitativeGroupLabels,
+  todayDateOnly,
+} from "@/lib/format";
+import { canCreateRecitative, isAdmin } from "@/lib/permissions";
 
 export function RecitativesPage() {
-  const [tab, setTab] = useState("Próximos");
+  const user = useCurrentUser();
+  const recitatives = useRecitatives();
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+
+  const groups = useMemo(() => {
+    const today = todayDateOnly();
+    const list = recitatives.data ?? [];
+    return {
+      upcoming: list
+        .filter((item) => item.recitative_date.slice(0, 10) >= today)
+        .sort(
+          (a, b) =>
+            a.recitative_date.localeCompare(b.recitative_date) || a.id - b.id,
+        ),
+      past: list.filter((item) => item.recitative_date.slice(0, 10) < today),
+    };
+  }, [recitatives.data]);
+
+  const current = groups[tab];
+
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <header className="flex items-end justify-between">
-        <div>
-          <p className="text-sm font-medium text-primary">Agenda</p>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Agenda"
+        title="Recitativos"
+        description={
+          isAdmin(user)
+            ? "Recitativos de todas as congregações."
+            : `Recitativos da ${user.congregation.name}.`
+        }
+        actions={
+          canCreateRecitative(user) && (
+            <Button asChild>
+              <Link to="/recitatives/new">
+                <Plus className="size-4" />
+                Novo recitativo
+              </Link>
+            </Button>
+          )
+        }
+      />
 
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            Recitativos
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Acompanhe os próximos recitativos da congregação.
-          </p>
-        </div>
-
-        <Button asChild className="gap-2">
-          <Link to="/recitatives/new">
-            <Plus className="size-4" />
-            Novo recitativo
-          </Link>
-        </Button>
-      </header>
-
-      <div className="mt-7 flex gap-2">
-        {["Próximos", "Realizados"].map((label) => (
+      <div role="tablist" className="mb-6 flex gap-2">
+        {[
+          {
+            value: "upcoming" as const,
+            label: "Próximos",
+            count: groups.upcoming.length,
+          },
+          {
+            value: "past" as const,
+            label: "Realizados",
+            count: groups.past.length,
+          },
+        ].map((option) => (
           <Button
-            key={label}
+            key={option.value}
+            role="tab"
             size="sm"
-            variant={tab === label ? "default" : "ghost"}
-            aria-pressed={tab === label}
-            onClick={() => setTab(label)}
+            variant={tab === option.value ? "default" : "ghost"}
+            aria-selected={tab === option.value}
+            onClick={() => setTab(option.value)}
           >
-            {label}
+            {option.label} ({option.count})
           </Button>
         ))}
       </div>
 
-      <div className="mt-6 space-y-4">
-        {tab === "Realizados" && (
-          <p className="text-sm text-muted-foreground">
-            Nenhum recitativo realizado nos dados de exemplo.
-          </p>
-        )}
-        {mockRecitatives
-          .filter((item) =>
-            tab === "Próximos"
-              ? item.status === "Agendado"
-              : item.status === "Realizado",
-          )
-          .map(
-            ({
-              id,
-              day,
-              month,
-              person: name,
-              group,
-              passage: bible,
-              assistant,
-            }) => (
-              <Card
-                key={`${name}-${bible}`}
-                className="border-border/80 shadow-[var(--shadow-card)]"
-              >
-                <CardContent className="flex gap-5 p-5">
-                  <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r pr-5">
-                    <span className="text-xl font-semibold text-primary">
-                      {day}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {month}
-                    </span>
-                  </div>
+      {recitatives.isPending ? (
+        <ListSkeleton />
+      ) : recitatives.isError ? (
+        <QueryError
+          error={recitatives.error}
+          onRetry={() => recitatives.refetch()}
+        />
+      ) : current.length === 0 ? (
+        <EmptyState
+          title={
+            tab === "upcoming"
+              ? "Nenhum recitativo agendado"
+              : "Nenhum recitativo realizado"
+          }
+          description="Os recitativos cadastrados pela congregação aparecem aqui."
+        />
+      ) : (
+        <div className="space-y-3">
+          {current.map((item) => (
+            <RecitativeRow
+              key={item.id}
+              item={item}
+              showCongregation={isAdmin(user)}
+            />
+          ))}
+        </div>
+      )}
+    </PageContainer>
+  );
+}
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to={`/recitatives/${id}`}
-                        className="font-semibold hover:underline"
-                      >
-                        {name}
-                      </Link>
-
-                      <Badge variant="secondary">{group}</Badge>
-                    </div>
-
-                    <p className="mt-1 text-sm font-medium">{bible}</p>
-
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Congregação do Planalto · auxiliar {assistant}
-                    </p>
-                  </div>
-
-                  <CalendarDays className="hidden size-5 text-muted-foreground sm:block" />
-                </CardContent>
-              </Card>
-            ),
-          )}
-      </div>
-    </div>
+function RecitativeRow({
+  item,
+  showCongregation,
+}: {
+  item: Recitative;
+  showCongregation: boolean;
+}) {
+  const date = formatDayMonth(item.recitative_date.slice(0, 10));
+  return (
+    <Link to={`/recitatives/${item.id}`} className="block">
+      <Card className="border-border/80 py-0 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)]">
+        <CardContent className="flex items-center gap-4 p-4">
+          <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <span className="text-lg leading-none font-semibold">
+              {date.day}
+            </span>
+            <span className="text-[11px] font-medium">{date.month}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">
+              {bibleReference(
+                item.bible_book,
+                item.bible_chapter,
+                item.bible_verse,
+              )}
+            </p>
+            <p className="truncate text-sm text-muted-foreground">
+              {item.name} · {recitativeGroupLabels[item.group_number]}
+              {showCongregation && ` · ${item.congregations.name}`}
+            </p>
+          </div>
+          <StatusBadge className="hidden sm:inline-flex">
+            {genderLabels[item.gender]}
+          </StatusBadge>
+          <CalendarDays className="size-4 shrink-0 text-muted-foreground sm:hidden" />
+        </CardContent>
+      </Card>
+    </Link>
   );
 }

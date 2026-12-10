@@ -1,117 +1,126 @@
-import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { ListSkeleton, QueryError } from "@/components/shared/query-states";
+import { SearchInput } from "@/components/shared/search-input";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Search, ShieldCheck, ShieldX } from "lucide-react";
-
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { mockImageAuthorizations } from "@/mocks/admin";
+import { usePeople } from "@/features/people/api";
+import { formatDate } from "@/lib/format";
 
+type Filter = "all" | "authorized" | "missing";
+
+/**
+ * Consulta administrativa. Quem autoriza é a própria pessoa (12+) ou o
+ * responsável, pelo próprio perfil; o admin só acompanha.
+ */
 export function ImageAuthorizationsPage() {
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("missing");
+  const people = usePeople({ search: search || undefined, status: "A" });
+
+  const list = useMemo(() => {
+    const data = people.data ?? [];
+    if (filter === "authorized")
+      return data.filter((p) => p.imageAuthorization.status === "AUTHORIZED");
+    if (filter === "missing")
+      return data.filter((p) => p.imageAuthorization.status !== "AUTHORIZED");
+    return data;
+  }, [people.data, filter]);
+
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <header>
-        <p className="text-sm font-medium text-primary">Administração</p>
+    <PageContainer size="wide">
+      <PageHeader
+        backTo="/admin"
+        backLabel="Administração"
+        title="Autorizações de imagem"
+        description="A autorização é dada pela própria pessoa (a partir de 12 anos) ou pelo responsável, no perfil de cada um."
+      />
 
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          Autorizações de imagem
-        </h1>
-
-        <p className="mt-1 text-sm text-muted-foreground">
-          Consulte a situação de autorização dos membros.
-        </p>
-        <Button asChild className="mt-4">
-          <Link to="/admin/image-authorizations/new">Nova autorização</Link>
-        </Button>
-      </header>
-
-      <div className="relative mt-7 max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar pessoa..."
-          className="h-11 bg-white pl-10"
-        />
-      </div>
-
-      <div className="mt-6 space-y-4">
-        {mockImageAuthorizations
-          .filter((item) =>
-            [item.name]
-              .join(" ")
-              .toLocaleLowerCase("pt-BR")
-              .includes(search.toLocaleLowerCase("pt-BR")),
-          )
-          .map((authorization) => (
-            <Card
-              key={authorization.id}
-              className="border-border/80 shadow-[var(--shadow-card)]"
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+        <div className="flex-1">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar pessoa"
+          />
+        </div>
+        <div className="flex gap-2">
+          {(
+            [
+              ["missing", "Sem autorização"],
+              ["authorized", "Autorizadas"],
+              ["all", "Todas"],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={filter === value ? "default" : "ghost"}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
             >
-              <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
-                <div className="flex flex-1 items-center gap-4">
-                  <Avatar className="size-12">
-                    <AvatarFallback className="bg-primary-soft font-semibold text-primary">
-                      {authorization.initials}
-                    </AvatarFallback>
-                  </Avatar>
-
-                  <div>
-                    <Link
-                      to={`/admin/image-authorizations/${authorization.id}`}
-                      className="font-semibold hover:underline"
-                    >
-                      {authorization.name}
-                    </Link>
-
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                      {authorization.age} anos · {authorization.congregation}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className={`flex min-w-[280px] items-start gap-3 rounded-2xl p-4 ${
-                    authorization.authorized ? "bg-[#e8f3ee]" : "bg-[#f8eded]"
-                  }`}
-                >
-                  {authorization.authorized ? (
-                    <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#4f7865]" />
-                  ) : (
-                    <ShieldX className="mt-0.5 size-5 shrink-0 text-destructive" />
-                  )}
-
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold">
-                        {authorization.authorized
-                          ? "Uso de imagem autorizado"
-                          : "Uso de imagem não autorizado"}
-                      </p>
-
-                      {authorization.authorized && (
-                        <CheckCircle2 className="size-4 text-[#4f7865]" />
-                      )}
-                    </div>
-
-                    {authorization.authorized ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {authorization.authorizedBy} · {authorization.date}
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Nenhuma autorização ativa.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              {label}
+            </Button>
           ))}
+        </div>
       </div>
-    </div>
+
+      {people.isPending ? (
+        <ListSkeleton />
+      ) : people.isError ? (
+        <QueryError error={people.error} onRetry={() => people.refetch()} />
+      ) : list.length === 0 ? (
+        <EmptyState
+          title="Nada por aqui"
+          description="Nenhuma pessoa corresponde ao filtro."
+        />
+      ) : (
+        <Card className="border-border/80 py-0 shadow-[var(--shadow-card)]">
+          <CardContent className="p-2">
+            <ul>
+              {list.map((person) => (
+                <li key={person.id}>
+                  <Link
+                    to={`/admin/people/${person.id}`}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-muted"
+                  >
+                    <UserAvatar name={person.full_name} seed={person.id} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {person.full_name}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {person.age} anos ·{" "}
+                        {person.age < 12
+                          ? "autoriza: responsável"
+                          : "autoriza: a própria pessoa"}
+                      </p>
+                    </div>
+                    <StatusBadge
+                      tone={
+                        person.imageAuthorization.status === "AUTHORIZED"
+                          ? "success"
+                          : "neutral"
+                      }
+                    >
+                      {person.imageAuthorization.status === "AUTHORIZED"
+                        ? `Autorizado em ${formatDate(person.imageAuthorization.acceptedAt)}`
+                        : "Não autorizado"}
+                    </StatusBadge>
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </PageContainer>
   );
 }

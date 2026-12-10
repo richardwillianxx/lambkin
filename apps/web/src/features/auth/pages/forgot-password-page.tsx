@@ -1,54 +1,92 @@
-import { ArrowLeft, ArrowRight, KeyRound } from "lucide-react";
-import { Link } from "react-router-dom";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, KeyRound, LoaderCircle } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
+import { z } from "zod";
 
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthShell } from "@/features/auth/components/auth-shell";
+import { ChannelPicker } from "@/features/auth/components/channel-picker";
+import { api, getErrorMessage } from "@/lib/api/client";
+import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
+
+const schema = z.object({
+  username: z.string().trim().min(1, "Informe seu usuário."),
+});
 
 export function ForgotPasswordPage() {
+  const navigate = useNavigate();
+  const [channel, setChannel] = useState<VerificationChannel>("EMAIL");
+  const [error, setError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) });
+
+  const onSubmit = handleSubmit(async ({ username }) => {
+    setError(null);
+    try {
+      const response = await api<CodeResponse>("/auth/password/forgot", {
+        method: "POST",
+        auth: false,
+        body: { username, channel },
+      });
+      navigate("/auth/reset-password", {
+        state: { username, channel, developmentCode: response.developmentCode },
+      });
+    } catch (caught) {
+      setError(getErrorMessage(caught));
+    }
+  });
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 py-10">
-      <div className="w-full max-w-md">
-        <Button
-          asChild
-          variant="ghost"
-          className="-ml-3 mb-8 gap-2 text-muted-foreground"
+    <AuthShell
+      icon={KeyRound}
+      title="Recuperar senha"
+      description="Informe seu usuário e escolha onde receber o código. Ele vai para o contato cadastrado na sua conta."
+    >
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
+        <FormField
+          label="Usuário"
+          htmlFor="username"
+          required
+          error={errors.username?.message}
         >
-          <Link to="/login">
-            <ArrowLeft className="size-4" />
-            Voltar ao login
-          </Link>
+          <Input
+            id="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder="Digite seu usuário"
+            className="h-11"
+            {...register("username")}
+          />
+        </FormField>
+
+        <FormField label="Receber código por">
+          <ChannelPicker value={channel} onChange={setChannel} />
+        </FormField>
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" className="h-11 w-full" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <LoaderCircle className="size-4 animate-spin" />
+          ) : (
+            <>
+              Enviar código <ArrowRight className="size-4" />
+            </>
+          )}
         </Button>
-
-        <div className="mb-8 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-          <KeyRound className="size-5" />
-        </div>
-
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Recuperar senha
-        </h1>
-
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Informe seu e-mail ou WhatsApp cadastrado para receber um código de
-          verificação.
-        </p>
-
-        <div className="mt-8">
-          <FormField label="E-mail ou WhatsApp" required>
-            <Input
-              placeholder="Digite seu e-mail ou WhatsApp"
-              className="h-11"
-            />
-          </FormField>
-
-          <Button asChild className="mt-6 h-11 w-full gap-2">
-            <Link to="/auth/verify-code">
-              Enviar código
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
-        </div>
-      </div>
-    </main>
+      </form>
+    </AuthShell>
   );
 }

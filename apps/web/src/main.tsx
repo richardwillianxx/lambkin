@@ -3,12 +3,12 @@ import { createRoot } from "react-dom/client";
 
 import "./index.css";
 import App from "./App.tsx";
-import { AppearanceProvider } from "@/app/providers/appearance-provider";
+import { AppProviders } from "@/app/providers/app-providers";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AppearanceProvider>
+    <AppProviders>
       <App />
-    </AppearanceProvider>
+    </AppProviders>
   </StrictMode>,
 );
