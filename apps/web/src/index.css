@@ -4,7 +4,8 @@
 @import "@fontsource-variable/geist";
 @import "./styles/theme.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant child (&:where([data-experience="child"], [data-experience="child"] *));
 
 @layer base {
   * {
@@ -14,6 +15,11 @@
   html {
     @apply font-sans antialiased;
     background: var(--background);
+    font-size: 100%;
+  }
+
+  html[data-experience="child"] {
+    font-size: 106.25%; /* 17px base: texto um pouco maior no Modo Jovem */
   }
 
   body {

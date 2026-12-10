@@ -1,21 +1,42 @@
-import { LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
+import {
+  LogOut,
+  Monitor,
+  Moon,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  UserRound,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useAppearance } from "@/app/providers/use-appearance";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { isThemeMode } from "@/lib/appearance/appearance";
 
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate();
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const {
+    themeMode,
+    setThemeMode,
+    experienceMode,
+    setExperienceMode,
+    isChildModeLocked,
+  } = useAppearance();
   return (
     <>
       <DropdownMenu>
@@ -80,6 +101,42 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
               <Link to="/dev/frontend-map">Mapa do frontend (dev)</Link>
             </DropdownMenuItem>
           )}
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuLabel>Aparência</DropdownMenuLabel>
+
+          <DropdownMenuRadioGroup
+            value={themeMode}
+            onValueChange={(value) => {
+              if (isThemeMode(value)) setThemeMode(value);
+            }}
+          >
+            <DropdownMenuRadioItem value="SYSTEM">
+              <Monitor className="size-4" />
+              Automático
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="LIGHT">
+              <Sun className="size-4" />
+              Claro
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="DARK">
+              <Moon className="size-4" />
+              Escuro
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+
+          <DropdownMenuCheckboxItem
+            checked={experienceMode === "CHILD"}
+            disabled={isChildModeLocked}
+            onCheckedChange={(checked) =>
+              setExperienceMode(checked ? "CHILD" : "STANDARD")
+            }
+            onSelect={(event) => event.preventDefault()}
+          >
+            <Sparkles className="size-4" />
+            Modo Jovem
+          </DropdownMenuCheckboxItem>
 
           <DropdownMenuSeparator />
 
