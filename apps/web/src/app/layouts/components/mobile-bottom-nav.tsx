@@ -49,7 +49,10 @@ export function MobileBottomNav() {
   } = useAppearance();
 
   const moreItems: NavItem[] = [
-    ...mainNavigation.slice(mobilePrimaryNavigation.length),
+    // Notificações ficam no sininho do cabeçalho.
+    ...mainNavigation
+      .slice(mobilePrimaryNavigation.length)
+      .filter((item) => item.badge !== "notifications"),
     { label: "Meu perfil", to: "/profile", icon: UserRound },
   ];
 

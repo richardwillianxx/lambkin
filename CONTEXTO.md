@@ -10,7 +10,59 @@
 >
 > **Atualização de 11/12/2026:** revisão de segurança, lógica e SOLID (branch `fix/code-review`). Ver **seção 0.1**.
 >
+> **Atualização de 11/12/2026 (tarde):** comentários, notificações e moderação (branch `feature/comments-notifications`). Ver **seção 0.2** e o roadmap combinado.
+>
 > **Antes de qualquer alteração:** executar `git status`, `git branch --show-current`, `git log --oneline --decorate -10` e `git diff --stat` para confirmar o estado real do repositório. O baseline registrava alterações locais no frontend e nas ilustrações.
+
+---
+
+## 0.2 Comentários, notificações e moderação (11/12/2026)
+
+Verificação: `test-all.sh` com `SKIP_S3=1` → **452 verificações** (nova suíte `test-social.sh`, 54); teste no navegador cobrindo comentar, denunciar, sininho, fila do admin e ocultar.
+
+### Banco (migration `20261211180000_comments_notifications_reports`)
+
+- `post_comments`: comentário (até 1000 caracteres). `status I` = apagado; `moderated_at` preenchido = ocultado pela moderação.
+- `posts.moderated_at`: publicação ocultada pela moderação.
+- `notifications`: sininho. `type`, quem causou (`actor_user_id`), item (`entity_type`/`entity_id`), `preview` e `read_at`.
+- `content_reports`: denúncia de `POST` ou `COMMENT`, motivo, detalhes, `PENDING`/`HIDDEN`/`KEPT`, quem decidiu. Uma denúncia por pessoa por item.
+
+### API
+
+| Rota | Quem | O que faz |
+| --- | --- | --- |
+| `GET/POST /posts/:id/comments` | todos | lista (ordem de criação, cursor `after`) e cria (máx. 10 por minuto por pessoa) |
+| `DELETE /posts/:id/comments/:commentId` | autor ou admin | apaga |
+| `GET /notifications`, `GET /notifications/unread-count` | todos | sininho (cursor `before`) |
+| `POST /notifications/:id/read`, `POST /notifications/read-all` | todos | marcar como lida |
+| `POST /reports` | todos | denunciar (10 por minuto por IP; não denuncia o próprio conteúdo) |
+| `GET /admin/reports?status=`, `GET /admin/reports/pending-count`, `POST /admin/reports/resolve` | admin | fila agrupada por conteúdo; `HIDE` oculta e avisa o autor, `KEEP` arquiva |
+
+Quando o sininho avisa: comentário no seu post, primeira reação de cada pessoa no seu post, quiz publicado (todos), conteúdo seu ocultado, denúncia nova (admins). Ninguém é avisado da própria ação. Falha ao notificar nunca derruba a ação principal.
+
+Para criar um aviso novo: `InAppNotificationsService` (global) com `notify`, `notifyOnce` ou `notifyMany`; tipo novo em `notifications/in-app-notification.types.ts` e o texto em `web/src/features/notifications/notification-text.ts`.
+
+### Web
+
+- Comentários na página da publicação; no feed, botão com o total que abre direto nos comentários.
+- Menu "..." do post: Editar/Excluir (autor ou admin) e Denunciar (quem não é o autor). Comentário: Apagar e Denunciar.
+- Sininho: item "Notificações" com contador na barra lateral; no celular, sino no cabeçalho. Contador atualiza a cada minuto e ao voltar para a aba.
+- Admin: "Moderação" com contador de pendências; abas Aguardando, Ocultados e Mantidos.
+
+### Testes
+
+Os scripts de teste antigos agora também limpam `notifications`, `content_reports` e `post_comments` dos usuários de teste (um quiz publicado notifica todos os usuários).
+
+### Roadmap combinado com o dono do projeto
+
+1. ~~Comentários, notificações e moderação~~ (feito)
+2. Avisos fixados (com data para sair do topo) e aniversariantes do mês (card + aviso no dia, só dia/mês)
+3. Agenda da congregação: Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
+4. Enquetes numa aba própria (não no feed)
+5. "Minhas curtidas" no perfil
+6. Ficha de recitativo: versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
+7. Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões
+8. Depois: código por WhatsApp (escolher provedor), landing page, presença (a definir)
 
 ---
 

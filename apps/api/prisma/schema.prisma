@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -173,8 +173,10 @@ model posts {
   congregation_id Int?             @db.UnsignedInt
   caption         String?          @db.Text
   status          String           @default("A") @db.Char(1)
+  moderated_at    DateTime?
   created_at      DateTime         @default(now())
   updated_at      DateTime         @default(now())
+  post_comments   post_comments[]
   post_media      post_media[]
   post_reactions  post_reactions[]
   users           users            @relation(fields: [author_user_id], references: [id], onUpdate: Restrict, map: "fk_posts_author")
@@ -336,19 +338,24 @@ model user_tokens {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model users {
-  id                     Int              @id @default(autoincrement()) @db.UnsignedInt
-  person_id              Int              @unique(map: "uq_users_person") @db.UnsignedInt
-  verification_person_id Int?             @db.UnsignedInt
-  username               String           @unique(map: "uq_users_username") @db.VarChar(80)
-  password_hash          String           @db.VarChar(255)
-  is_system_admin        Boolean          @default(false)
+  id                     Int               @id @default(autoincrement()) @db.UnsignedInt
+  person_id              Int               @unique(map: "uq_users_person") @db.UnsignedInt
+  verification_person_id Int?              @db.UnsignedInt
+  username               String            @unique(map: "uq_users_username") @db.VarChar(80)
+  password_hash          String            @db.VarChar(255)
+  is_system_admin        Boolean           @default(false)
   email_verified_at      DateTime?
   whatsapp_verified_at   DateTime?
-  status                 String           @default("A") @db.Char(1)
-  created_at             DateTime         @default(now())
-  updated_at             DateTime         @default(now())
+  status                 String            @default("A") @db.Char(1)
+  created_at             DateTime          @default(now())
+  updated_at             DateTime          @default(now())
   audit_logs             audit_logs[]
+  content_reports        content_reports[] @relation("content_reports_reporter")
+  resolved_reports       content_reports[] @relation("content_reports_resolved_by")
   media                  media[]
+  notifications          notifications[]   @relation("notifications_user")
+  caused_notifications   notifications[]   @relation("notifications_actor")
+  post_comments          post_comments[]
   post_reactions         post_reactions[]
   posts                  posts[]
   quiz_attempts          quiz_attempts[]
@@ -356,8 +363,8 @@ model users {
   recitatives            recitatives[]
   user_sessions          user_sessions[]
   user_tokens            user_tokens[]
-  person                 people           @relation("users_person_idTopeople", fields: [person_id], references: [id], onUpdate: Restrict, map: "fk_users_person")
-  verificationPerson     people?          @relation("users_verification_person_idTopeople", fields: [verification_person_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_verification_person")
+  person                 people            @relation("users_person_idTopeople", fields: [person_id], references: [id], onUpdate: Restrict, map: "fk_users_person")
+  verificationPerson     people?           @relation("users_verification_person_idTopeople", fields: [verification_person_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_verification_person")
 
   @@index([status], map: "idx_users_status")
   @@index([verification_person_id], map: "idx_users_verification_person")
@@ -411,4 +418,79 @@ enum quizzes_quiz_state {
 enum recitatives_gender {
   MALE
   FEMALE
+}
+
+/// Comentários nas publicações. status I = apagado ou ocultado (moderated_at).
+model post_comments {
+  id           Int       @id @default(autoincrement()) @db.UnsignedInt
+  post_id      Int       @db.UnsignedInt
+  user_id      Int       @db.UnsignedInt
+  body         String    @db.VarChar(1000)
+  status       String    @default("A") @db.Char(1)
+  moderated_at DateTime?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @default(now())
+  posts        posts     @relation(fields: [post_id], references: [id], onUpdate: Restrict, map: "fk_post_comments_post")
+  users        users     @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_post_comments_user")
+
+  @@index([post_id, status, id], map: "idx_post_comments_post_status")
+  @@index([user_id, status], map: "idx_post_comments_user")
+}
+
+/// Notificações do sininho.
+model notifications {
+  id            Int       @id @default(autoincrement()) @db.UnsignedInt
+  user_id       Int       @db.UnsignedInt
+  actor_user_id Int?      @db.UnsignedInt
+  type          String    @db.VarChar(40)
+  entity_type   String?   @db.VarChar(40)
+  entity_id     Int?      @db.UnsignedInt
+  preview       String?   @db.VarChar(200)
+  read_at       DateTime?
+  created_at    DateTime  @default(now())
+  user          users     @relation("notifications_user", fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_notifications_user")
+  actor         users?    @relation("notifications_actor", fields: [actor_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_actor")
+
+  @@index([user_id, id], map: "idx_notifications_user_id")
+  @@index([user_id, read_at], map: "idx_notifications_user_unread")
+  @@index([user_id, type, entity_type, entity_id, actor_user_id], map: "idx_notifications_dedupe")
+}
+
+/// Denúncias de publicações e comentários.
+model content_reports {
+  id                  Int                           @id @default(autoincrement()) @db.UnsignedInt
+  reporter_user_id    Int                           @db.UnsignedInt
+  target_type         content_reports_target_type
+  target_id           Int                           @db.UnsignedInt
+  reason              content_reports_reason
+  details             String?                       @db.VarChar(500)
+  report_status       content_reports_report_status @default(PENDING)
+  resolved_by_user_id Int?                          @db.UnsignedInt
+  resolved_at         DateTime?
+  created_at          DateTime                      @default(now())
+  reporter            users                         @relation("content_reports_reporter", fields: [reporter_user_id], references: [id], onUpdate: Restrict, map: "fk_content_reports_reporter")
+  resolved_by         users?                        @relation("content_reports_resolved_by", fields: [resolved_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_content_reports_resolved_by")
+
+  @@unique([reporter_user_id, target_type, target_id], map: "uq_content_reports_reporter_target")
+  @@index([report_status, created_at], map: "idx_content_reports_status")
+  @@index([target_type, target_id, report_status], map: "idx_content_reports_target")
+}
+
+enum content_reports_target_type {
+  POST
+  COMMENT
+}
+
+enum content_reports_reason {
+  OFFENSIVE
+  INAPPROPRIATE
+  SPAM
+  PRIVACY
+  OTHER
+}
+
+enum content_reports_report_status {
+  PENDING
+  HIDDEN
+  KEPT
 }

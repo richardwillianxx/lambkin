@@ -281,6 +281,72 @@ export type Post = {
   reactionTotal: number;
   myReaction: ReactionType | null;
   canManage: boolean;
+  commentCount: number;
+};
+
+export type PostComment = {
+  id: number;
+  postId: number;
+  body: string;
+  createdAt: string;
+  author: { id: number; name: string; role: PersonRole };
+  canDelete: boolean;
+  canReport: boolean;
+};
+
+export type CommentsPage = {
+  items: PostComment[];
+  hasMore: boolean;
+};
+
+export type NotificationType =
+  | "POST_COMMENT"
+  | "POST_REACTION"
+  | "QUIZ_PUBLISHED"
+  | "CONTENT_HIDDEN"
+  | "REPORT_CREATED";
+
+export type AppNotification = {
+  id: number;
+  type: NotificationType;
+  entityType: "post" | "quiz" | "report" | null;
+  entityId: number | null;
+  preview: string | null;
+  readAt: string | null;
+  createdAt: string;
+  actor: { id: number; name: string } | null;
+};
+
+export type ReportTargetType = "POST" | "COMMENT";
+
+export type ReportReason =
+  "OFFENSIVE" | "INAPPROPRIATE" | "SPAM" | "PRIVACY" | "OTHER";
+
+export type ReportStatus = "PENDING" | "HIDDEN" | "KEPT";
+
+export type ReportGroup = {
+  targetType: ReportTargetType;
+  targetId: number;
+  reportsCount: number;
+  lastReportedAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  reasons: Partial<Record<ReportReason, number>>;
+  reports: {
+    id: number;
+    reason: ReportReason;
+    details: string | null;
+    createdAt: string;
+    reporterName: string;
+  }[];
+  target: {
+    postId: number;
+    authorUserId: number;
+    authorName: string;
+    text: string | null;
+    active: boolean;
+    mediaCount: number;
+  } | null;
 };
 
 export type UploadUrlResponse = {

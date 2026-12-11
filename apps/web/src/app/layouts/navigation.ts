@@ -1,5 +1,7 @@
 import {
+  Bell,
   BookOpen,
+  Flag,
   Building2,
   CircleHelp,
   Home,
@@ -19,6 +21,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Ativo só na rota exata. */
   end?: boolean;
+  /** Qual contador mostrar ao lado do item. */
+  badge?: "notifications" | "reports";
 };
 
 export const mainNavigation: NavItem[] = [
@@ -27,6 +31,12 @@ export const mainNavigation: NavItem[] = [
   { label: "Quiz", to: "/quizzes", icon: CircleHelp },
   { label: "Ranking", to: "/ranking", icon: Trophy },
   { label: "Recitativos", to: "/recitatives", icon: BookOpen },
+  {
+    label: "Notificações",
+    to: "/notifications",
+    icon: Bell,
+    badge: "notifications",
+  },
 ];
 
 export const adminNavigation: NavItem[] = [
@@ -39,6 +49,7 @@ export const adminNavigation: NavItem[] = [
     to: "/admin/image-authorizations",
     icon: ShieldCheck,
   },
+  { label: "Moderação", to: "/admin/moderation", icon: Flag, badge: "reports" },
   { label: "Auditoria", to: "/admin/audit", icon: ScrollText },
 ];
 

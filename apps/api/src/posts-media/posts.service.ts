@@ -9,6 +9,8 @@ import { AuditService } from '../admin-audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { clampLimit } from '../common/pagination';
 import { assertAllowed, Permissions } from '../common/permissions';
+import { NotificationType } from '../notifications/in-app-notification.types';
+import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachMediaDto } from './dto/media.dto';
 import {
@@ -36,6 +38,9 @@ const postInclude = {
     },
   },
   congregations: { select: { id: true, name: true } },
+  _count: {
+    select: { post_comments: { where: { status: 'A' } } },
+  },
   post_reactions: {
     where: { status: 'A' },
     select: {
@@ -73,6 +78,7 @@ export class PostsService {
     private readonly prisma: PrismaService,
     private readonly storage: MediaStorageService,
     private readonly audit: AuditService,
+    private readonly notifications: InAppNotificationsService,
   ) {}
 
   /**
@@ -103,9 +109,12 @@ export class PostsService {
       }),
     );
 
+    const { _count, ...rest } = post;
+
     return {
-      ...post,
+      ...rest,
       post_media: postMedia,
+      commentCount: _count.post_comments,
       reactionCounts,
       reactionTotal: reactionCounts.HEART + reactionCounts.CLAP,
       myReaction,
@@ -224,7 +233,19 @@ export class PostsService {
   }
 
   async react(user: AuthenticatedUser, postId: number, dto: ReactToPostDto) {
-    await this.ensurePostExists(postId);
+    const post = await this.ensurePostExists(postId);
+
+    // Aviso ao autor só na primeira reação desta pessoa no post
+    // (trocar de coração para palmas não gera outro aviso).
+    const notifyAuthor = () =>
+      this.notifications.notifyOnce({
+        userId: post.author_user_id,
+        actorUserId: user.sub,
+        type: NotificationType.POST_REACTION,
+        entityType: 'post',
+        entityId: postId,
+        preview: post.caption,
+      });
 
     const existing = await this.prisma.post_reactions.findUnique({
       where: {
@@ -236,7 +257,7 @@ export class PostsService {
     });
 
     if (existing) {
-      return this.prisma.post_reactions.update({
+      const updated = await this.prisma.post_reactions.update({
         where: {
           id: existing.id,
         },
@@ -245,9 +266,11 @@ export class PostsService {
           status: 'A',
         },
       });
+      await notifyAuthor();
+      return updated;
     }
 
-    return this.prisma.post_reactions.create({
+    const created = await this.prisma.post_reactions.create({
       data: {
         post_id: postId,
         user_id: user.sub,
@@ -255,6 +278,8 @@ export class PostsService {
         status: 'A',
       },
     });
+    await notifyAuthor();
+    return created;
   }
 
   async removeReaction(user: AuthenticatedUser, postId: number) {
