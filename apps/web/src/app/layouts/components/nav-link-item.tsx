@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 import type { NavItem } from "@/app/layouts/navigation";
+import { usePendingInviteRequests } from "@/features/invites/api";
 import { usePendingReportsCount } from "@/features/moderation/api";
 import { useUnreadCount } from "@/features/notifications/api";
 import { CountBadge } from "@/features/notifications/components/notification-bell";
@@ -24,6 +25,7 @@ export function SidebarNavLink({ item }: { item: NavItem }) {
       <span className="flex-1">{item.label}</span>
       {item.badge === "notifications" && <UnreadBadge />}
       {item.badge === "reports" && <ReportsBadge />}
+      {item.badge === "invites" && <InvitesBadge />}
     </NavLink>
   );
 }
@@ -35,5 +37,10 @@ function UnreadBadge() {
 
 function ReportsBadge() {
   const count = usePendingReportsCount().data ?? 0;
+  return count > 0 ? <CountBadge count={count} /> : null;
+}
+
+function InvitesBadge() {
+  const count = usePendingInviteRequests().data ?? 0;
   return count > 0 ? <CountBadge count={count} /> : null;
 }

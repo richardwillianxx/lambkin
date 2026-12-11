@@ -29,6 +29,14 @@
 - `GET /people` e `GET /users` aceitam `page` e `limit` (máx. 100): com `page`, a resposta vem como a da auditoria (`{ page, limit, total, totalPages, items }`); sem `page`, continua a lista inteira (seletores e buscas usam assim).
 - Web: Pessoas e Contas com "página X de Y" (`components/shared/pagination-bar.tsx`), voltando à página 1 ao mudar filtro. Testes: `scripts/test-pagination.sh` (10).
 
+### Convite por link
+
+- Banco (migration `20261212060000_invites`): `invites` (só o **hash** do token; congregação, função, validade até 30 dias, até 200 usos, observação) e `invite_requests` (cadastro enviado, com a senha já em hash argon2id, aguardando decisão).
+- Fluxo: admin gera o link (o token aparece uma única vez) → a pessoa abre `/convite/:token` sem login e preenche o próprio cadastro (12 anos ou mais; crianças continuam sendo cadastradas pelo admin com responsável) → admin aprova (cria pessoa + conta na congregação/função do convite) ou recusa (a senha do pedido é apagada). No primeiro login, a pessoa confirma o e-mail com o código, como qualquer conta.
+- Usuário, e-mail, WhatsApp e apelido não podem repetir (nem entre pedidos pendentes). Cada uso do link é contado de forma atômica. Rotas públicas com limite por IP.
+- API: `GET /invites/:token`, `POST /invites/:token/accept` (públicas); `GET|POST /admin/invites`, `DELETE /admin/invites/:id`, `GET /admin/invite-requests?status=`, `GET /admin/invite-requests/pending-count`, `POST /admin/invite-requests/:id/approve|reject`. Admins recebem `INVITE_REQUEST` no sininho.
+- Web: "Convites" na administração (com contador), abas Aguardando/Aprovados/Recusados/Links; página pública do convite. Testes: `scripts/test-invites.sh` (32).
+
 ---
 
 ## 0.8 Ficha de recitativo (12/12/2026)

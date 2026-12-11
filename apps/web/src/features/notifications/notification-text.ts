@@ -16,9 +16,11 @@ export function describeNotification(notification: AppNotification): {
           ? `/agenda/${notification.entityId}`
           : notification.entityType === "poll"
             ? "/polls"
-            : notification.entityType === "report"
-              ? "/admin/moderation"
-              : null;
+            : notification.entityType === "invite_request"
+              ? "/admin/invites"
+              : notification.entityType === "report"
+                ? "/admin/moderation"
+                : null;
 
   switch (notification.type) {
     case "POST_COMMENT":
@@ -46,6 +48,8 @@ export function describeNotification(notification: AppNotification): {
       return { title: "Começa em 1 hora", link };
     case "POLL_CREATED":
       return { title: "Nova enquete: dê o seu voto", link };
+    case "INVITE_REQUEST":
+      return { title: "Novo cadastro pelo convite: aprove", link };
     case "REPORT_CREATED":
       return { title: `${who} enviou uma denúncia`, link };
     default:

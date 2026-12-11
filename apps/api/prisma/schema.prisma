@@ -39,6 +39,7 @@ model congregations {
   created_at    DateTime        @default(now())
   updated_at    DateTime        @default(now())
   events        events[]
+  invites       invites[]
   people        people[]
   polls         polls[]
   posts         posts[]
@@ -111,6 +112,7 @@ model people {
   person_guardians_person_guardians_guardian_person_idTopeople              person_guardians[]     @relation("person_guardians_guardian_person_idTopeople")
   userAccount                                                               users?                 @relation("users_person_idTopeople")
   verificationUsers                                                         users[]                @relation("users_verification_person_idTopeople")
+  invite_requests                                                           invite_requests[]
 
   @@index([congregation_id, status], map: "idx_people_congregation_status")
   @@index([full_name], map: "idx_people_full_name")
@@ -350,37 +352,39 @@ model user_tokens {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model users {
-  id                     Int               @id @default(autoincrement()) @db.UnsignedInt
-  person_id              Int               @unique(map: "uq_users_person") @db.UnsignedInt
-  verification_person_id Int?              @db.UnsignedInt
-  username               String            @unique(map: "uq_users_username") @db.VarChar(80)
-  password_hash          String            @db.VarChar(255)
-  is_system_admin        Boolean           @default(false)
-  email_verified_at      DateTime?
-  whatsapp_verified_at   DateTime?
-  status                 String            @default("A") @db.Char(1)
-  created_at             DateTime          @default(now())
-  updated_at             DateTime          @default(now())
-  audit_logs             audit_logs[]
-  content_reports        content_reports[] @relation("content_reports_reporter")
-  resolved_reports       content_reports[] @relation("content_reports_resolved_by")
-  media                  media[]
-  notifications          notifications[]   @relation("notifications_user")
-  caused_notifications   notifications[]   @relation("notifications_actor")
-  events                 events[]
-  polls                  polls[]
-  poll_votes             poll_votes[]
-  post_comments          post_comments[]
-  post_reactions         post_reactions[]
-  posts                  posts[]           @relation("posts_author")
-  pinned_posts           posts[]           @relation("posts_pinned_by")
-  quiz_attempts          quiz_attempts[]
-  quizzes                quizzes[]
-  recitatives            recitatives[]
-  user_sessions          user_sessions[]
-  user_tokens            user_tokens[]
-  person                 people            @relation("users_person_idTopeople", fields: [person_id], references: [id], onUpdate: Restrict, map: "fk_users_person")
-  verificationPerson     people?           @relation("users_verification_person_idTopeople", fields: [verification_person_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_verification_person")
+  id                      Int               @id @default(autoincrement()) @db.UnsignedInt
+  person_id               Int               @unique(map: "uq_users_person") @db.UnsignedInt
+  verification_person_id  Int?              @db.UnsignedInt
+  username                String            @unique(map: "uq_users_username") @db.VarChar(80)
+  password_hash           String            @db.VarChar(255)
+  is_system_admin         Boolean           @default(false)
+  email_verified_at       DateTime?
+  whatsapp_verified_at    DateTime?
+  status                  String            @default("A") @db.Char(1)
+  created_at              DateTime          @default(now())
+  updated_at              DateTime          @default(now())
+  audit_logs              audit_logs[]
+  content_reports         content_reports[] @relation("content_reports_reporter")
+  resolved_reports        content_reports[] @relation("content_reports_resolved_by")
+  media                   media[]
+  notifications           notifications[]   @relation("notifications_user")
+  caused_notifications    notifications[]   @relation("notifications_actor")
+  events                  events[]
+  polls                   polls[]
+  poll_votes              poll_votes[]
+  invites                 invites[]
+  decided_invite_requests invite_requests[]
+  post_comments           post_comments[]
+  post_reactions          post_reactions[]
+  posts                   posts[]           @relation("posts_author")
+  pinned_posts            posts[]           @relation("posts_pinned_by")
+  quiz_attempts           quiz_attempts[]
+  quizzes                 quizzes[]
+  recitatives             recitatives[]
+  user_sessions           user_sessions[]
+  user_tokens             user_tokens[]
+  person                  people            @relation("users_person_idTopeople", fields: [person_id], references: [id], onUpdate: Restrict, map: "fk_users_person")
+  verificationPerson      people?           @relation("users_verification_person_idTopeople", fields: [verification_person_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_verification_person")
 
   @@index([status], map: "idx_users_status")
   @@index([verification_person_id], map: "idx_users_verification_person")
@@ -622,4 +626,74 @@ enum polls_results_visibility {
   ALWAYS
   AFTER_VOTE
   AFTER_CLOSE
+}
+
+/// Convite por link (só o hash do token é guardado).
+model invites {
+  id                 Int               @id @default(autoincrement()) @db.UnsignedInt
+  token_hash         String            @unique(map: "uq_invites_token_hash") @db.Char(64)
+  congregation_id    Int               @db.UnsignedInt
+  role               invites_role      @default(GUARDIAN)
+  max_uses           Int               @default(1) @db.UnsignedSmallInt
+  uses               Int               @default(0) @db.UnsignedSmallInt
+  expires_at         DateTime
+  note               String?           @db.VarChar(150)
+  created_by_user_id Int               @db.UnsignedInt
+  status             String            @default("A") @db.Char(1)
+  created_at         DateTime          @default(now())
+  congregations      congregations     @relation(fields: [congregation_id], references: [id], onUpdate: Restrict, map: "fk_invites_congregation")
+  users              users             @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_invites_created_by")
+  invite_requests    invite_requests[]
+
+  @@index([status, created_at], map: "idx_invites_status_created")
+  @@index([congregation_id], map: "fk_invites_congregation")
+  @@index([created_by_user_id], map: "fk_invites_created_by")
+}
+
+/// Cadastro enviado pelo link, aguardando aprovação.
+model invite_requests {
+  id                 Int                            @id @default(autoincrement()) @db.UnsignedInt
+  invite_id          Int                            @db.UnsignedInt
+  full_name          String                         @db.VarChar(180)
+  preferred_name     String                         @db.VarChar(80)
+  birth_date         DateTime                       @db.Date
+  gender             invite_requests_gender
+  email              String                         @db.VarChar(254)
+  whatsapp           String?                        @db.VarChar(20)
+  username           String                         @db.VarChar(80)
+  password_hash      String                         @db.VarChar(255)
+  request_status     invite_requests_request_status @default(PENDING)
+  decided_by_user_id Int?                           @db.UnsignedInt
+  decided_at         DateTime?
+  person_id          Int?                           @db.UnsignedInt
+  ip_address         String?                        @db.VarChar(45)
+  created_at         DateTime                       @default(now())
+  invites            invites                        @relation(fields: [invite_id], references: [id], onUpdate: Restrict, map: "fk_invite_requests_invite")
+  decided_by         users?                         @relation(fields: [decided_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_invite_requests_decided_by")
+  people             people?                        @relation(fields: [person_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_invite_requests_person")
+
+  @@index([request_status, created_at], map: "idx_invite_requests_status")
+  @@index([username], map: "idx_invite_requests_username")
+  @@index([email], map: "idx_invite_requests_email")
+  @@index([invite_id], map: "fk_invite_requests_invite")
+  @@index([decided_by_user_id], map: "fk_invite_requests_decided_by")
+  @@index([person_id], map: "fk_invite_requests_person")
+}
+
+enum invites_role {
+  MINISTRY
+  ASSISTANT
+  GUARDIAN
+  LAMB
+}
+
+enum invite_requests_gender {
+  MALE
+  FEMALE
+}
+
+enum invite_requests_request_status {
+  PENDING
+  APPROVED
+  REJECTED
 }

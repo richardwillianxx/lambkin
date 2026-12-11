@@ -81,6 +81,13 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: "/convite/:token",
+            ...page(
+              () => import("@/features/invites/pages/accept-invite-page"),
+              "AcceptInvitePage",
+            ),
+          },
+          {
             path: "/auth/password-success",
             ...page(
               () => import("@/features/auth/pages/password-reset-success-page"),
@@ -381,6 +388,13 @@ export const router = createBrowserRouter([
                     ...page(
                       () => import("@/features/people/pages/person-form-page"),
                       "EditPersonPage",
+                    ),
+                  },
+                  {
+                    path: "/admin/invites",
+                    ...page(
+                      () => import("@/features/invites/pages/invites-page"),
+                      "InvitesPage",
                     ),
                   },
                   {

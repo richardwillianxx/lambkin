@@ -11,6 +11,7 @@ import {
   Pin,
   Vote,
   ShieldAlert,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -42,6 +43,7 @@ const icons: Record<NotificationType, LucideIcon> = {
   EVENT_REMINDER_DAY: CalendarClock,
   EVENT_REMINDER_HOUR: CalendarClock,
   POLL_CREATED: Vote,
+  INVITE_REQUEST: UserPlus,
 };
 
 export function NotificationsPage() {
