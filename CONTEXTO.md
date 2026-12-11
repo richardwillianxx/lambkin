@@ -16,6 +16,18 @@
 
 ---
 
+## 0.8 Ficha de recitativo (12/12/2026)
+
+- Banco (migration `20261212020000_recitative_verses`): `recitatives.verse_start` e `verse_end` (preenchidos a partir do `bible_verse` existente). `bible_verse` continua como texto pronto ("1-4").
+- API aceita `verseStart`/`verseEnd` (novo) ou `bibleVerse` (antigo); devolve as três colunas coerentes (`recitatives/verses.ts`, com testes). DTO ganhou limites de tamanho.
+- Decisões do dono: **Auxiliar = quem cadastrou**; gênero, conjunto e quantidade de recitantes continuam no sistema (não saem na ficha).
+- Web: formulário com "Do verso / Ao verso" e "Após"; detalhe mostra "Após" e "Auxiliar"; botão **Imprimir ficha** (uma) e **Imprimir fichas** na lista (escolhe a data).
+- Impressão (`/recitatives/print?ids=` ou por data): modelo "Clássica" igual ao papel da Congregação Cristã no Brasil, enfeite (cordeirinho, borboleta, abelha ou variando), 3 fichas por A4 com linha de corte ou 1 por folha. "Salvar como PDF" na janela de impressão.
+- **Novos designs**: crie um componente como `print/classic-sheet.tsx` e registre em `print/designs.ts`. Cadastrar designs pela tela (sem código) fica para depois.
+- Testes: `scripts/test-recitative-sheet.sh` (11).
+
+---
+
 ## 0.7 Minhas curtidas (12/12/2026)
 
 - Sem tabela nova: usa `post_reactions`. `GET /posts/reacted?type=HEART|CLAP&before=` lista as publicações em que a pessoa reagiu, da reação mais recente para a mais antiga (cursor = `reactionId`).
@@ -109,7 +121,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 3. ~~Agenda da congregação~~ (feito): Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
 4. ~~Enquetes numa aba própria~~ (feito)
 5. ~~"Minhas curtidas" no perfil~~ (feito)
-6. Ficha de recitativo: versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
+6. ~~Ficha de recitativo~~ (feito): versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
 7. Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões
 8. Depois: código por WhatsApp (escolher provedor), landing page, presença (a definir)
 

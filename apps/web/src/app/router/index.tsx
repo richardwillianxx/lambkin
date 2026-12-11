@@ -95,6 +95,15 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           {
+            // Impressão das fichas: tela cheia, sem menu.
+            path: "/recitatives/print",
+            ...page(
+              () =>
+                import("@/features/recitatives/pages/recitative-print-page"),
+              "RecitativePrintPage",
+            ),
+          },
+          {
             path: "/onboarding",
             ...page(
               () => import("@/features/onboarding/pages/onboarding-page"),

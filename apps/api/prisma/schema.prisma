@@ -295,6 +295,8 @@ model recitatives {
   bible_book         String                   @db.VarChar(60)
   bible_chapter      Int                      @db.UnsignedSmallInt
   bible_verse        String                   @db.VarChar(30)
+  verse_start        Int?                     @db.UnsignedSmallInt
+  verse_end          Int?                     @db.UnsignedSmallInt
   gender             recitatives_gender
   congregation_id    Int                      @db.UnsignedInt
   created_by_user_id Int                      @db.UnsignedInt
