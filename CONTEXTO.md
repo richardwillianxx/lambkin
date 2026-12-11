@@ -16,6 +16,16 @@
 
 ---
 
+## 0.3 Avisos fixados (11/12/2026)
+
+- Banco (migration `20261211200000_pinned_posts`): `posts.pinned_until`, `pinned_at`, `pinned_by_user_id`.
+- Só publicações feitas **em nome da congregação** podem ser fixadas, por Ministério/Auxiliar dela ou Admin (`Permissions.canPinPost`). Prazo: até 30 dias; sai do topo sozinho no fim do dia escolhido.
+- `GET /posts/pinned` (máx. 3, da própria congregação; admin vê todas), `POST /posts/:id/pin {until}`, `DELETE /posts/:id/pin`. O feed geral não repete os avisos fixados de quem está vendo.
+- Ao fixar pela primeira vez, a congregação recebe `PINNED_NOTICE` no sininho (mudar a data não avisa de novo). Fixar/desafixar vai para a auditoria.
+- Web: menu "..." → Fixar no topo / Alterar aviso / Desafixar; avisos aparecem no topo do Início com a faixa "Aviso fixado · até dd/mm". Testes: `scripts/test-pinned.sh` (34).
+
+---
+
 ## 0.2 Comentários, notificações e moderação (11/12/2026)
 
 Verificação: `test-all.sh` com `SKIP_S3=1` → **452 verificações** (nova suíte `test-social.sh`, 54); teste no navegador cobrindo comentar, denunciar, sininho, fila do admin e ocultar.
@@ -56,7 +66,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 ### Roadmap combinado com o dono do projeto
 
 1. ~~Comentários, notificações e moderação~~ (feito)
-2. Avisos fixados (com data para sair do topo) e aniversariantes do mês (card + aviso no dia, só dia/mês)
+2. ~~Avisos fixados~~ (feito) e aniversariantes do mês (card + aviso no dia, só dia/mês)
 3. Agenda da congregação: Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
 4. Enquetes numa aba própria (não no feed)
 5. "Minhas curtidas" no perfil

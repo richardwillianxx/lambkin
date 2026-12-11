@@ -1,4 +1,11 @@
-import { Flag, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  Flag,
+  MoreHorizontal,
+  Pencil,
+  Pin,
+  PinOff,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -12,26 +19,32 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ReportDialog } from "@/features/moderation/components/report-dialog";
-import { useDeletePost } from "@/features/posts/api";
+import { useDeletePost, useUnpinPost } from "@/features/posts/api";
+import { PinPostDialog } from "@/features/posts/components/pin-post-dialog";
+import type { Post } from "@/lib/api/types";
 
 /**
  * Menu "..." da publicação: Editar/Excluir para o autor (ou admin),
- * Denunciar para quem não é o autor.
+ * Fixar/Desafixar para Ministério, Auxiliar ou Admin (posts da congregação)
+ * e Denunciar para quem não é o autor.
  */
 export function PostActionsMenu({
-  postId,
-  canManage,
-  canReport,
+  post,
+  viewerId,
   redirectTo,
 }: {
-  postId: number;
-  canManage: boolean;
-  canReport: boolean;
+  post: Post;
+  viewerId: number | undefined;
   redirectTo?: string;
 }) {
+  const postId = post.id;
+  const canManage = post.canManage;
+  const canReport = viewerId !== post.author_user_id;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const deletePost = useDeletePost();
+  const unpin = useUnpinPost();
   const navigate = useNavigate();
 
   return (
@@ -47,6 +60,26 @@ export function PostActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {post.canPin && (
+            <>
+              <DropdownMenuItem onSelect={() => setPinOpen(true)}>
+                <Pin className="size-4" />
+                {post.pinnedUntil ? "Alterar aviso fixado" : "Fixar no topo"}
+              </DropdownMenuItem>
+              {post.pinnedUntil && (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    unpin.mutate(postId, {
+                      onSuccess: () => toast.success("Aviso desafixado."),
+                    })
+                  }
+                >
+                  <PinOff className="size-4" />
+                  Desafixar
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
           {canManage && (
             <>
               <DropdownMenuItem asChild>
@@ -89,6 +122,15 @@ export function PostActionsMenu({
           })
         }
       />
+
+      {post.canPin && pinOpen && (
+        <PinPostDialog
+          postId={postId}
+          pinnedUntil={post.pinnedUntil}
+          open={pinOpen}
+          onOpenChange={setPinOpen}
+        />
+      )}
 
       {canReport && (
         <ReportDialog

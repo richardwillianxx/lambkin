@@ -33,6 +33,17 @@ export const Permissions = {
     );
   },
 
+  /**
+   * Fixar aviso no topo: só publicações da congregação (não pessoais),
+   * por quem pode publicar em nome dela (Admin, Ministério ou Auxiliar).
+   */
+  canPinPost(user: AuthenticatedUser, postCongregationId: number | null) {
+    return (
+      postCongregationId !== null &&
+      Permissions.canPostForCongregation(user, postCongregationId)
+    );
+  },
+
   /** Autor/criador ou Admin. */
   canManageOwned(user: AuthenticatedUser, ownerUserId: number) {
     return user.isSystemAdmin || user.sub === ownerUserId;

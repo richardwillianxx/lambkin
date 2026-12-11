@@ -29,6 +29,13 @@ export function describeNotification(notification: AppNotification): {
     case "CONTENT_HIDDEN":
       // A publicação pode ter sido ocultada: não leva a lugar nenhum.
       return { title: "Aviso da moderação", link: null };
+    case "PINNED_NOTICE":
+      return { title: "Novo aviso da congregação", link };
+    case "BIRTHDAY":
+      return {
+        title: `Hoje é aniversário de ${notification.preview ?? "alguém da congregação"} 🎉`,
+        link: "/feed",
+      };
     case "REPORT_CREATED":
       return { title: `${who} enviou uma denúncia`, link };
     default:

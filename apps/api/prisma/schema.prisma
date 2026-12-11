@@ -168,22 +168,27 @@ model post_reactions {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model posts {
-  id              Int              @id @default(autoincrement()) @db.UnsignedInt
-  author_user_id  Int              @db.UnsignedInt
-  congregation_id Int?             @db.UnsignedInt
-  caption         String?          @db.Text
-  status          String           @default("A") @db.Char(1)
-  moderated_at    DateTime?
-  created_at      DateTime         @default(now())
-  updated_at      DateTime         @default(now())
-  post_comments   post_comments[]
-  post_media      post_media[]
-  post_reactions  post_reactions[]
-  users           users            @relation(fields: [author_user_id], references: [id], onUpdate: Restrict, map: "fk_posts_author")
-  congregations   congregations?   @relation(fields: [congregation_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_posts_congregation")
+  id                Int              @id @default(autoincrement()) @db.UnsignedInt
+  author_user_id    Int              @db.UnsignedInt
+  congregation_id   Int?             @db.UnsignedInt
+  caption           String?          @db.Text
+  status            String           @default("A") @db.Char(1)
+  moderated_at      DateTime?
+  pinned_until      DateTime?
+  pinned_at         DateTime?
+  pinned_by_user_id Int?             @db.UnsignedInt
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @default(now())
+  pinned_by         users?           @relation("posts_pinned_by", fields: [pinned_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_posts_pinned_by")
+  post_comments     post_comments[]
+  post_media        post_media[]
+  post_reactions    post_reactions[]
+  users             users            @relation("posts_author", fields: [author_user_id], references: [id], onUpdate: Restrict, map: "fk_posts_author")
+  congregations     congregations?   @relation(fields: [congregation_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_posts_congregation")
 
   @@index([author_user_id, status, created_at], map: "idx_posts_author_status_created")
   @@index([congregation_id, status, created_at], map: "idx_posts_congregation_status_created")
+  @@index([congregation_id, pinned_until], map: "idx_posts_congregation_pinned")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -357,7 +362,8 @@ model users {
   caused_notifications   notifications[]   @relation("notifications_actor")
   post_comments          post_comments[]
   post_reactions         post_reactions[]
-  posts                  posts[]
+  posts                  posts[]           @relation("posts_author")
+  pinned_posts           posts[]           @relation("posts_pinned_by")
   quiz_attempts          quiz_attempts[]
   quizzes                quizzes[]
   recitatives            recitatives[]

@@ -16,8 +16,14 @@ import { AttachMediaDto } from './dto/media.dto';
 import {
   CreatePostDto,
   ListPostsQueryDto,
+  PinPostDto,
   UpdatePostDto,
 } from './dto/post.dto';
+
+/** Prazo máximo de um aviso fixado. */
+const MAX_PIN_DAYS = 30;
+/** Quantos avisos fixados aparecem no topo, no máximo. */
+const MAX_PINNED_SHOWN = 3;
 import { ReactToPostDto } from './dto/reaction.dto';
 import { MediaStorageService } from './media-storage.service';
 
@@ -115,6 +121,8 @@ export class PostsService {
       ...rest,
       post_media: postMedia,
       commentCount: _count.post_comments,
+      pinnedUntil: this.isPinned(post) ? post.pinned_until : null,
+      canPin: Permissions.canPinPost(user, post.congregation_id),
       reactionCounts,
       reactionTotal: reactionCounts.HEART + reactionCounts.CLAP,
       myReaction,
@@ -156,7 +164,11 @@ export class PostsService {
       where: {
         status: 'A',
         ...(query.before ? { id: { lt: query.before } } : {}),
-        ...(query.authorUserId ? { author_user_id: query.authorUserId } : {}),
+        ...(query.authorUserId
+          ? { author_user_id: query.authorUserId }
+          : // No feed geral, os avisos fixados para quem está vendo
+            // aparecem só no topo (GET /posts/pinned), não repetidos.
+            this.notPinnedScope(user)),
       },
       include: postInclude,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
@@ -164,6 +176,113 @@ export class PostsService {
     });
 
     return Promise.all(posts.map((post) => this.present(post, user)));
+  }
+
+  /** Avisos fixados e ainda válidos para quem está vendo (máx. 3). */
+  async findPinned(user: AuthenticatedUser) {
+    const posts = await this.prisma.posts.findMany({
+      where: { status: 'A', ...this.pinnedScope(user) },
+      include: postInclude,
+      orderBy: [{ pinned_at: 'desc' }, { id: 'desc' }],
+      take: MAX_PINNED_SHOWN,
+    });
+
+    return Promise.all(posts.map((post) => this.present(post, user)));
+  }
+
+  async pin(user: AuthenticatedUser, postId: number, dto: PinPostDto) {
+    const post = await this.ensurePostExists(postId);
+
+    assertAllowed(
+      Permissions.canPinPost(user, post.congregation_id),
+      'Só publicações da congregação podem ser fixadas, por Ministério, Auxiliar ou Admin.',
+    );
+
+    const until = new Date(dto.until);
+    const now = Date.now();
+
+    if (until.getTime() <= now) {
+      throw new BadRequestException('Escolha uma data no futuro.');
+    }
+
+    if (until.getTime() > now + MAX_PIN_DAYS * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException(
+        `Um aviso pode ficar fixado por no máximo ${MAX_PIN_DAYS} dias.`,
+      );
+    }
+
+    const wasPinned = this.isPinned(post);
+
+    await this.prisma.posts.update({
+      where: { id: postId },
+      data: {
+        pinned_until: until,
+        pinned_at: wasPinned ? post.pinned_at : new Date(),
+        pinned_by_user_id: user.sub,
+      },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'POST_PIN',
+      entityType: 'post',
+      entityId: postId,
+      metadata: { until: until.toISOString() },
+    });
+
+    // Avisa a congregação só na primeira vez (mudar a data não avisa de novo).
+    if (!wasPinned && post.congregation_id !== null) {
+      const userIds = await this.notifications.congregationUserIds(
+        post.congregation_id,
+      );
+      await this.notifications.notifyMany(userIds, {
+        actorUserId: user.sub,
+        type: NotificationType.PINNED_NOTICE,
+        entityType: 'post',
+        entityId: postId,
+        preview: post.caption,
+      });
+    }
+
+    return this.findOne(user, postId);
+  }
+
+  async unpin(user: AuthenticatedUser, postId: number) {
+    const post = await this.ensurePostExists(postId);
+
+    assertAllowed(
+      Permissions.canPinPost(user, post.congregation_id),
+      'Usuário sem permissão para desafixar este aviso.',
+    );
+
+    await this.prisma.posts.update({
+      where: { id: postId },
+      data: { pinned_until: null, pinned_at: null, pinned_by_user_id: null },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'POST_UNPIN',
+      entityType: 'post',
+      entityId: postId,
+    });
+
+    return this.findOne(user, postId);
+  }
+
+  private isPinned(post: { pinned_until: Date | null }) {
+    return post.pinned_until !== null && post.pinned_until > new Date();
+  }
+
+  /**
+   * Avisos fixados que a pessoa vê no topo: os da própria congregação.
+   * O Admin vê os de todas.
+   */
+  private pinnedScope(user: AuthenticatedUser): Prisma.postsWhereInput {
+    return {
+      pinned_until: { gt: new Date() },
+      ...(user.isSystemAdmin ? {} : { congregation_id: user.congregationId }),
+    };
   }
 
   async findOne(user: AuthenticatedUser, id: number) {
@@ -435,6 +554,26 @@ export class PostsService {
       Permissions.canManageOwned(user, authorUserId),
       'Usuário sem permissão para alterar esta publicação.',
     );
+  }
+
+  /**
+   * O contrário de pinnedScope, escrito sem NOT: no SQL, NOT com colunas
+   * nulas (pinned_until NULL) descartaria publicações que nunca foram fixadas.
+   */
+  private notPinnedScope(user: AuthenticatedUser): Prisma.postsWhereInput {
+    const notActive: Prisma.postsWhereInput[] = [
+      { pinned_until: null },
+      { pinned_until: { lte: new Date() } },
+    ];
+
+    if (!user.isSystemAdmin) {
+      notActive.push(
+        { congregation_id: null },
+        { congregation_id: { not: user.congregationId } },
+      );
+    }
+
+    return { OR: notActive };
   }
 
   private async ensurePostExists(postId: number) {

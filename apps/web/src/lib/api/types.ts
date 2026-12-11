@@ -282,6 +282,10 @@ export type Post = {
   myReaction: ReactionType | null;
   canManage: boolean;
   commentCount: number;
+  /** Data até quando está fixado no topo (só enquanto vale). */
+  pinnedUntil: string | null;
+  /** Ministério/Auxiliar da congregação do post, ou Admin. */
+  canPin: boolean;
 };
 
 export type PostComment = {
@@ -304,12 +308,14 @@ export type NotificationType =
   | "POST_REACTION"
   | "QUIZ_PUBLISHED"
   | "CONTENT_HIDDEN"
-  | "REPORT_CREATED";
+  | "REPORT_CREATED"
+  | "PINNED_NOTICE"
+  | "BIRTHDAY";
 
 export type AppNotification = {
   id: number;
   type: NotificationType;
-  entityType: "post" | "quiz" | "report" | null;
+  entityType: "post" | "quiz" | "report" | "person" | null;
   entityId: number | null;
   preview: string | null;
   readAt: string | null;

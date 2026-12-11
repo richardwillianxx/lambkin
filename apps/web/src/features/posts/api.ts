@@ -16,7 +16,36 @@ export const postKeys = {
   feed: (authorUserId?: number) =>
     ["posts", "feed", authorUserId ?? null] as const,
   detail: (id: number) => ["posts", "detail", id] as const,
+  pinned: ["posts", "pinned"] as const,
 };
+
+/** Avisos fixados no topo do feed (da sua congregação; admin vê todos). */
+export function usePinnedPosts() {
+  return useQuery({
+    queryKey: postKeys.pinned,
+    queryFn: () => api<Post[]>("/posts/pinned"),
+    staleTime: 60_000,
+    refetchInterval: 45 * 60_000,
+  });
+}
+
+export function usePinPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ postId, until }: { postId: number; until: string }) =>
+      api<Post>(`/posts/${postId}/pin`, { method: "POST", body: { until } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.all }),
+  });
+}
+
+export function useUnpinPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (postId: number) =>
+      api<Post>(`/posts/${postId}/pin`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: postKeys.all }),
+  });
+}
 
 export function useFeed(
   options: { authorUserId?: number; limit?: number } = {},

@@ -8,6 +8,10 @@ export const NotificationType = {
   QUIZ_PUBLISHED: 'QUIZ_PUBLISHED',
   /** Uma publicação ou comentário seu foi ocultado pela moderação. */
   CONTENT_HIDDEN: 'CONTENT_HIDDEN',
+  /** Um aviso foi fixado no topo do feed da sua congregação. */
+  PINNED_NOTICE: 'PINNED_NOTICE',
+  /** Hoje é aniversário de alguém da sua congregação. */
+  BIRTHDAY: 'BIRTHDAY',
   /** (Admins) Chegou uma denúncia nova. */
   REPORT_CREATED: 'REPORT_CREATED',
 } as const;
@@ -16,7 +20,7 @@ export type NotificationTypeValue =
   (typeof NotificationType)[keyof typeof NotificationType];
 
 /** Para onde a notificação leva: o web monta o link a partir disto. */
-export type NotificationEntity = 'post' | 'quiz' | 'report';
+export type NotificationEntity = 'post' | 'quiz' | 'report' | 'person';
 
 export interface NotifyInput {
   userId: number;

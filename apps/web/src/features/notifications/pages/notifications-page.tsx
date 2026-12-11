@@ -1,11 +1,13 @@
 import {
   Bell,
   CheckCheck,
+  Cake,
   CircleHelp,
   Flag,
   Heart,
   LoaderCircle,
   MessageCircle,
+  Pin,
   ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -33,6 +35,8 @@ const icons: Record<NotificationType, LucideIcon> = {
   QUIZ_PUBLISHED: CircleHelp,
   CONTENT_HIDDEN: ShieldAlert,
   REPORT_CREATED: Flag,
+  PINNED_NOTICE: Pin,
+  BIRTHDAY: Cake,
 };
 
 export function NotificationsPage() {
@@ -135,7 +139,7 @@ function NotificationRow({ notification }: { notification: AppNotification }) {
         <span className={cn("block text-sm", isUnread && "font-semibold")}>
           {title}
         </span>
-        {notification.preview && (
+        {notification.preview && notification.type !== "BIRTHDAY" && (
           <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">
             {notification.preview}
           </span>
