@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { useCurrentUser } from "@/app/providers/use-auth";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ExportButton } from "@/components/shared/export-button";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -10,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useGeneralRanking } from "@/features/ranking/api";
 import type { GeneralRankingEntry } from "@/lib/api/types";
 import { pluralize } from "@/lib/format";
+import { isAdmin } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export function RankingPage() {
@@ -26,6 +28,17 @@ export function RankingPage() {
         eyebrow="Quizzes"
         title="Ranking"
         description="Soma da melhor pontuação de cada pessoa em cada quiz publicado."
+        actions={
+          isAdmin(user) && (
+            <ExportButton
+              path="/admin/exports/ranking.xlsx"
+              query={{
+                congregationId:
+                  scope === "congregation" ? user.congregation.id : undefined,
+              }}
+            />
+          )
+        }
       />
 
       <div role="tablist" className="mb-6 inline-flex rounded-xl bg-muted p-1">

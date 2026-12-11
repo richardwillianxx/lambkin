@@ -9,5 +9,6 @@ import { QuizzesService } from './quizzes.service';
   imports: [AuthModule],
   controllers: [QuizzesController, RankingController],
   providers: [QuizzesService, QuizStructureService, QuizAttemptsService],
+  exports: [QuizAttemptsService],
 })
 export class QuizzesRankingModule {}

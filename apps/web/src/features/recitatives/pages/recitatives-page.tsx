@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { useCurrentUser } from "@/app/providers/use-auth";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ExportButton } from "@/components/shared/export-button";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -53,6 +54,9 @@ export function RecitativesPage() {
         }
         actions={
           <>
+            {isAdmin(user) && (
+              <ExportButton path="/admin/exports/recitatives.xlsx" />
+            )}
             <Button asChild variant="outline">
               <Link to="/recitatives/print">
                 <Printer className="size-4" />

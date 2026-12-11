@@ -37,6 +37,12 @@
 - API: `GET /invites/:token`, `POST /invites/:token/accept` (públicas); `GET|POST /admin/invites`, `DELETE /admin/invites/:id`, `GET /admin/invite-requests?status=`, `GET /admin/invite-requests/pending-count`, `POST /admin/invite-requests/:id/approve|reject`. Admins recebem `INVITE_REQUEST` no sininho.
 - Web: "Convites" na administração (com contador), abas Aguardando/Aprovados/Recusados/Links; página pública do convite. Testes: `scripts/test-invites.sh` (32).
 
+### Exportar planilhas
+
+- Dependência nova na API: `exceljs`. Planilhas `.xlsx` (cabeçalho fixo, filtro, colunas em português): `GET /admin/exports/people.xlsx?congregationId=&status=`, `ranking.xlsx?congregationId=`, `recitatives.xlsx?congregationId=&from=&to=`. Só admin; cada exportação vai para a auditoria (`EXPORT_SPREADSHEET`). Valores entram como texto/número (um nome começando com "=" não vira fórmula).
+- CORS expõe `Content-Disposition` (nome do arquivo). Web: botão "Exportar planilha" em Pessoas (com os filtros da tela), Ranking e Recitativos (admin). Testes: `scripts/test-exports.sh` (12).
+- Presença ainda não existe; quando existir, ganha planilha também.
+
 ---
 
 ## 0.8 Ficha de recitativo (12/12/2026)
@@ -145,7 +151,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 4. ~~Enquetes numa aba própria~~ (feito)
 5. ~~"Minhas curtidas" no perfil~~ (feito)
 6. ~~Ficha de recitativo~~ (feito): versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
-7. Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões
+7. ~~Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões~~ (feito)
 8. Depois: código por WhatsApp (escolher provedor), landing page, presença (a definir)
 
 ---
