@@ -84,6 +84,10 @@ run_test \
   "test-birthdays.sh" \
   "ANIVERSARIANTES"
 
+run_test \
+  "test-events.sh" \
+  "AGENDA"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

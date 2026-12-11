@@ -310,12 +310,14 @@ export type NotificationType =
   | "CONTENT_HIDDEN"
   | "REPORT_CREATED"
   | "PINNED_NOTICE"
-  | "BIRTHDAY";
+  | "BIRTHDAY"
+  | "EVENT_REMINDER_DAY"
+  | "EVENT_REMINDER_HOUR";
 
 export type AppNotification = {
   id: number;
   type: NotificationType;
-  entityType: "post" | "quiz" | "report" | "person" | null;
+  entityType: "post" | "quiz" | "report" | "person" | "event" | null;
   entityId: number | null;
   preview: string | null;
   readAt: string | null;

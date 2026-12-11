@@ -44,6 +44,14 @@ export const Permissions = {
     );
   },
 
+  /**
+   * Agenda: Admin (qualquer congregação) ou Ministério/Auxiliar da
+   * própria congregação (qualquer um deles edita a agenda da congregação).
+   */
+  canManageEvents(user: AuthenticatedUser, congregationId: number) {
+    return Permissions.canPostForCongregation(user, congregationId);
+  },
+
   /** Autor/criador ou Admin. */
   canManageOwned(user: AuthenticatedUser, ownerUserId: number) {
     return user.isSystemAdmin || user.sub === ownerUserId;

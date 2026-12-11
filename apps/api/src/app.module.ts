@@ -8,6 +8,7 @@ import { BirthdaysModule } from './birthdays/birthdays.module';
 import { validateEnv } from './common/env.validation';
 import { apiRateLimit, RATE_LIMIT_TTL_MS } from './common/throttle';
 import { CongregationsModule } from './congregations/congregations.module';
+import { EventsModule } from './events/events.module';
 import { HealthController } from './health.controller';
 import { MeModule } from './me/me.module';
 import { ModerationModule } from './moderation/moderation.module';
@@ -37,6 +38,7 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     AuthModule,
     BirthdaysModule,
     CongregationsModule,
+    EventsModule,
     MeModule,
     ModerationModule,
     NotificationsApiModule,

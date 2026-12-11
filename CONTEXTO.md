@@ -16,6 +16,18 @@
 
 ---
 
+## 0.5 Agenda da congregação (11/12/2026)
+
+- Banco (migration `20261211220000_events`): `events` (título, tipo, local, descrição, início, duração, repetição `NONE`/`WEEKLY`/`BIWEEKLY`/`MONTHLY`, data final opcional) e `event_reminders` (lembretes já enviados, um por ocorrência e tipo, índice único).
+- Quem gerencia: Ministério e Auxiliar da congregação (qualquer um deles) ou Admin (`Permissions.canManageEvents`). Quem vê: só a própria congregação; o Admin escolhe qual. Aba geral fica para depois.
+- As datas repetidas são calculadas na hora (`events/occurrences.ts`, com testes): seguem o horário "de parede" de `APP_TIMEZONE`; mensal pula meses sem o dia (ex.: 31).
+- API: `GET /events?from=&to=` (até 100 dias, ocorrências já expandidas), `GET /events/:id` (com as próximas 5 datas), `POST`, `PATCH`, `DELETE /events/:id`.
+- Lembretes no sininho: `EVENT_REMINDER_DAY` (até 24 h antes) e `EVENT_REMINDER_HOUR` (1 h antes), conferidos a cada 5 min. `EVENT_REMINDERS=off` desliga; `POST /admin/events/send-reminders` força a conferência.
+- Decisões do dono: **sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
+- Web: item "Agenda" no menu; mês com navegação, eventos agrupados por dia, detalhe com próximas datas, formulário com repetição; card "Próximo na agenda" no Início. Testes: `scripts/test-events.sh` (41) + unitários de ocorrências.
+
+---
+
 ## 0.4 Aniversariantes (11/12/2026)
 
 - Sem tabela nova: usa `people.birth_date`. Mostra **só dia e mês** (sem ano nem idade).
@@ -77,7 +89,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 
 1. ~~Comentários, notificações e moderação~~ (feito)
 2. ~~Avisos fixados e aniversariantes~~ (feito)
-3. Agenda da congregação: Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
+3. ~~Agenda da congregação~~ (feito): Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
 4. Enquetes numa aba própria (não no feed)
 5. "Minhas curtidas" no perfil
 6. Ficha de recitativo: versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.

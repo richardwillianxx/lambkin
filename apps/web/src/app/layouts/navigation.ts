@@ -1,6 +1,7 @@
 import {
   Bell,
   BookOpen,
+  CalendarDays,
   Flag,
   Building2,
   CircleHelp,
@@ -31,6 +32,7 @@ export const mainNavigation: NavItem[] = [
   { label: "Quiz", to: "/quizzes", icon: CircleHelp },
   { label: "Ranking", to: "/ranking", icon: Trophy },
   { label: "Recitativos", to: "/recitatives", icon: BookOpen },
+  { label: "Agenda", to: "/agenda", icon: CalendarDays },
   {
     label: "Notificações",
     to: "/notifications",
