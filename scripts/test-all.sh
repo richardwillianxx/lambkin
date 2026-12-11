@@ -92,6 +92,10 @@ run_test \
   "test-polls.sh" \
   "ENQUETES"
 
+run_test \
+  "test-liked.sh" \
+  "MINHAS CURTIDAS"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"
