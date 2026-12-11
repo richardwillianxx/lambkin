@@ -14,9 +14,11 @@ export function describeNotification(notification: AppNotification): {
         ? `/quizzes/${notification.entityId}`
         : notification.entityType === "event" && notification.entityId
           ? `/agenda/${notification.entityId}`
-          : notification.entityType === "report"
-            ? "/admin/moderation"
-            : null;
+          : notification.entityType === "poll"
+            ? "/polls"
+            : notification.entityType === "report"
+              ? "/admin/moderation"
+              : null;
 
   switch (notification.type) {
     case "POST_COMMENT":
@@ -42,6 +44,8 @@ export function describeNotification(notification: AppNotification): {
       return { title: "Lembrete da agenda", link };
     case "EVENT_REMINDER_HOUR":
       return { title: "Começa em 1 hora", link };
+    case "POLL_CREATED":
+      return { title: "Nova enquete: dê o seu voto", link };
     case "REPORT_CREATED":
       return { title: `${who} enviou uma denúncia`, link };
     default:

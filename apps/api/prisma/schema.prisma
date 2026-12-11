@@ -40,6 +40,7 @@ model congregations {
   updated_at    DateTime        @default(now())
   events        events[]
   people        people[]
+  polls         polls[]
   posts         posts[]
   quiz_attempts quiz_attempts[]
   recitatives   recitatives[]
@@ -362,6 +363,8 @@ model users {
   notifications          notifications[]   @relation("notifications_user")
   caused_notifications   notifications[]   @relation("notifications_actor")
   events                 events[]
+  polls                  polls[]
+  poll_votes             poll_votes[]
   post_comments          post_comments[]
   post_reactions         post_reactions[]
   posts                  posts[]           @relation("posts_author")
@@ -559,4 +562,59 @@ enum events_recurrence {
 enum event_reminders_kind {
   DAY
   HOUR
+}
+
+/// Enquetes da congregação (votos anônimos).
+model polls {
+  id                 Int                      @id @default(autoincrement()) @db.UnsignedInt
+  congregation_id    Int                      @db.UnsignedInt
+  created_by_user_id Int                      @db.UnsignedInt
+  question           String                   @db.VarChar(300)
+  description        String?                  @db.Text
+  allow_multiple     Boolean                  @default(false)
+  results_visibility polls_results_visibility @default(AFTER_VOTE)
+  closes_at          DateTime?
+  closed_at          DateTime?
+  status             String                   @default("A") @db.Char(1)
+  created_at         DateTime                 @default(now())
+  updated_at         DateTime                 @default(now())
+  congregations      congregations            @relation(fields: [congregation_id], references: [id], onUpdate: Restrict, map: "fk_polls_congregation")
+  users              users                    @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_polls_created_by")
+  poll_options       poll_options[]
+  poll_votes         poll_votes[]
+
+  @@index([congregation_id, status, id], map: "idx_polls_congregation_status")
+  @@index([created_by_user_id], map: "fk_polls_created_by")
+}
+
+model poll_options {
+  id          Int          @id @default(autoincrement()) @db.UnsignedInt
+  poll_id     Int          @db.UnsignedInt
+  option_text String       @db.VarChar(150)
+  position    Int          @db.UnsignedTinyInt
+  polls       polls        @relation(fields: [poll_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_poll_options_poll")
+  poll_votes  poll_votes[]
+
+  @@unique([poll_id, position], map: "uq_poll_options_position")
+}
+
+model poll_votes {
+  id           Int          @id @default(autoincrement()) @db.UnsignedInt
+  poll_id      Int          @db.UnsignedInt
+  option_id    Int          @db.UnsignedInt
+  user_id      Int          @db.UnsignedInt
+  created_at   DateTime     @default(now())
+  polls        polls        @relation(fields: [poll_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_poll_votes_poll")
+  poll_options poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_poll_votes_option")
+  users        users        @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_poll_votes_user")
+
+  @@unique([option_id, user_id], map: "uq_poll_votes_user_option")
+  @@index([poll_id, user_id], map: "idx_poll_votes_poll_user")
+  @@index([user_id], map: "fk_poll_votes_user")
+}
+
+enum polls_results_visibility {
+  ALWAYS
+  AFTER_VOTE
+  AFTER_CLOSE
 }
