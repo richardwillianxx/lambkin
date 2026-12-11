@@ -12,6 +12,7 @@ import { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { VerificationChannel } from '../auth/auth.types';
 import { calculateAge, SELF_CONSENT_MIN_AGE } from '../common/age';
+import { clampLimit, paged } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { LinkGuardianDto } from './dto/guardian.dto';
 import {
@@ -125,19 +126,26 @@ export class PeopleService {
         : {}),
     };
 
-    const people = await this.prisma.people.findMany({
-      where,
-      include: {
-        congregations: { select: { id: true, name: true } },
-        userAccount: { select: accountSummarySelect },
-        image_authorizations_image_authorizations_person_idTopeople: {
-          select: { status: true, accepted_at: true },
-        },
-      },
-      orderBy: { full_name: 'asc' },
-    });
+    const limit = clampLimit(query.limit);
+    const page = query.page;
 
-    return people.map((person) => {
+    const [people, total] = await Promise.all([
+      this.prisma.people.findMany({
+        where,
+        include: {
+          congregations: { select: { id: true, name: true } },
+          userAccount: { select: accountSummarySelect },
+          image_authorizations_image_authorizations_person_idTopeople: {
+            select: { status: true, accepted_at: true },
+          },
+        },
+        orderBy: [{ full_name: 'asc' }, { id: 'asc' }],
+        ...(page ? { skip: (page - 1) * limit, take: limit } : {}),
+      }),
+      page ? this.prisma.people.count({ where }) : Promise.resolve(0),
+    ]);
+
+    const items = people.map((person) => {
       const {
         userAccount,
         image_authorizations_image_authorizations_person_idTopeople: auth,
@@ -155,6 +163,8 @@ export class PeopleService {
         },
       };
     });
+
+    return page ? paged(items, total, page, limit) : items;
   }
 
   async findOne(id: number) {
@@ -322,46 +332,56 @@ export class PeopleService {
 
   async findAllAccounts(query: ListUsersQueryDto = {}) {
     const search = query.search?.trim();
+    const limit = clampLimit(query.limit);
+    const page = query.page;
 
-    const accounts = await this.prisma.users.findMany({
-      where: {
-        ...(query.status ? { status: query.status } : {}),
-        ...(search
-          ? {
-              OR: [
-                { username: { contains: search } },
-                { person: { full_name: { contains: search } } },
-                { person: { preferred_name: { contains: search } } },
-              ],
-            }
-          : {}),
-      },
-      select: {
-        ...accountSummarySelect,
-        person_id: true,
-        person: {
-          select: {
-            id: true,
-            full_name: true,
-            preferred_name: true,
-            role: true,
-            status: true,
-            congregations: { select: { id: true, name: true } },
+    const where: Prisma.usersWhereInput = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { username: { contains: search } },
+              { person: { full_name: { contains: search } } },
+              { person: { preferred_name: { contains: search } } },
+            ],
+          }
+        : {}),
+    };
+
+    const [accounts, total] = await Promise.all([
+      this.prisma.users.findMany({
+        where,
+        ...(page ? { skip: (page - 1) * limit, take: limit } : {}),
+        select: {
+          ...accountSummarySelect,
+          person_id: true,
+          person: {
+            select: {
+              id: true,
+              full_name: true,
+              preferred_name: true,
+              role: true,
+              status: true,
+              congregations: { select: { id: true, name: true } },
+            },
+          },
+          user_sessions: {
+            select: { updated_at: true },
+            orderBy: { updated_at: 'desc' },
+            take: 1,
           },
         },
-        user_sessions: {
-          select: { updated_at: true },
-          orderBy: { updated_at: 'desc' },
-          take: 1,
-        },
-      },
-      orderBy: { username: 'asc' },
-    });
+        orderBy: [{ username: 'asc' }, { id: 'asc' }],
+      }),
+      page ? this.prisma.users.count({ where }) : Promise.resolve(0),
+    ]);
 
-    return accounts.map(({ user_sessions, ...account }) => ({
+    const items = accounts.map(({ user_sessions, ...account }) => ({
       ...account,
       lastSeenAt: user_sessions[0]?.updated_at ?? null,
     }));
+
+    return page ? paged(items, total, page, limit) : items;
   }
 
   async createAccount(

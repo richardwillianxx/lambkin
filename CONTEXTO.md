@@ -24,6 +24,11 @@
 - `GET /me/sessions` (aparelho e navegador legíveis, IP, último uso, `current`), `DELETE /me/sessions/:id`, `POST /me/sessions/revoke-others`. Vale na hora (o guard confere a sessão no banco). Fica na auditoria.
 - Web: card "Onde você está conectado" no perfil, com "Sair" por aparelho e "Sair dos outros". Testes: `scripts/test-sessions.sh` (13).
 
+### Paginação
+
+- `GET /people` e `GET /users` aceitam `page` e `limit` (máx. 100): com `page`, a resposta vem como a da auditoria (`{ page, limit, total, totalPages, items }`); sem `page`, continua a lista inteira (seletores e buscas usam assim).
+- Web: Pessoas e Contas com "página X de Y" (`components/shared/pagination-bar.tsx`), voltando à página 1 ao mudar filtro. Testes: `scripts/test-pagination.sh` (10).
+
 ---
 
 ## 0.8 Ficha de recitativo (12/12/2026)
