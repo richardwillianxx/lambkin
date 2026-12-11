@@ -121,6 +121,15 @@ OLD = mysql("SELECT IFNULL(GROUP_CONCAT(id), '0') FROM users WHERE username LIKE
 
 mysql("""
 SET @old := '%(old)s';
+-- Tudo que referencia os usuários de teste (de qualquer suíte)
+DELETE FROM notifications WHERE FIND_IN_SET(user_id, @old) OR FIND_IN_SET(actor_user_id, @old);
+DELETE FROM content_reports WHERE FIND_IN_SET(reporter_user_id, @old) OR FIND_IN_SET(resolved_by_user_id, @old);
+DELETE FROM poll_votes WHERE FIND_IN_SET(user_id, @old);
+DELETE FROM post_comments WHERE FIND_IN_SET(user_id, @old);
+DELETE FROM post_reactions WHERE FIND_IN_SET(user_id, @old);
+UPDATE posts SET pinned_by_user_id = NULL WHERE FIND_IN_SET(pinned_by_user_id, @old);
+UPDATE invite_requests SET decided_by_user_id = NULL WHERE FIND_IN_SET(decided_by_user_id, @old);
+DELETE FROM user_tokens WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM notifications WHERE FIND_IN_SET(user_id, @old) OR FIND_IN_SET(actor_user_id, @old);
 DELETE FROM user_sessions WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM user_tokens WHERE FIND_IN_SET(user_id, @old);
