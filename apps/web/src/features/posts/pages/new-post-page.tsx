@@ -58,7 +58,7 @@ export function NewPostPage() {
       postId = post.id;
 
       if (media.length > 0) {
-        await uploadAndAttach(post.id, media, 1, updateItem);
+        await uploadAndAttach(post.id, media, [], updateItem);
       }
 
       await queryClient.invalidateQueries({ queryKey: postKeys.all });

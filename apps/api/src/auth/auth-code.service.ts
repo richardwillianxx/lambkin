@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
-import { randomBytes } from 'crypto';
+import { randomBytes, timingSafeEqual } from 'crypto';
 import { AuditService } from '../admin-audit/audit.service';
 import {
   type CodePurpose,
@@ -16,6 +16,26 @@ import {
 } from './dto/verification.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password.dto';
 
+type CodeTokenType =
+  'EMAIL_VERIFICATION' | 'WHATSAPP_VERIFICATION' | 'PASSWORD_RESET';
+
+const CODE_TOKEN_TYPES: CodeTokenType[] = [
+  'EMAIL_VERIFICATION',
+  'WHATSAPP_VERIFICATION',
+  'PASSWORD_RESET',
+];
+
+/** Validade de cada código. */
+const CODE_TTL_MS = 10 * 60 * 1000;
+/** Tentativas por código. */
+const CODE_MAX_ATTEMPTS = 5;
+/** Intervalo mínimo entre dois códigos do mesmo tipo para o mesmo usuário. */
+const CODE_COOLDOWN_MS = 60 * 1000;
+/** Máximo de códigos por usuário por hora (todos os tipos). */
+const CODE_MAX_PER_HOUR = 5;
+
+type FoundUser = NonNullable<Awaited<ReturnType<AuthCodeService['findUser']>>>;
+
 @Injectable()
 export class AuthCodeService {
   private readonly codeSecret: string;
@@ -29,21 +49,20 @@ export class AuthCodeService {
     this.codeSecret = configService.getOrThrow<string>('AUTH_CODE_SECRET');
   }
 
+  /**
+   * Sempre responde a mesma mensagem genérica, exista ou não a conta,
+   * para não revelar quais usuários existem ou já estão verificados.
+   */
   async resendVerification(dto: ResendVerificationDto) {
     const user = await this.findUser(dto.username);
 
-    if (!user) {
+    if (
+      !this.isActive(user) ||
+      user.email_verified_at ||
+      user.whatsapp_verified_at ||
+      !this.hasChannel(user, dto.channel)
+    ) {
       return this.genericVerificationResponse();
-    }
-
-    if (user.email_verified_at || user.whatsapp_verified_at) {
-      return {
-        message: 'Conta já verificada.',
-      };
-    }
-
-    if (!this.hasChannel(user, dto.channel)) {
-      throw new BadRequestException('Canal de verificação indisponível.');
     }
 
     const type =
@@ -53,15 +72,19 @@ export class AuthCodeService {
 
     const code = await this.createCode(user.id, type);
 
+    if (!code) {
+      return this.genericVerificationResponse();
+    }
+
     await this.deliverCode(user, dto.channel, code, 'VERIFICATION');
 
-    return this.codeResponse('Código de verificação gerado.', code);
+    return this.codeResponse(this.genericVerificationResponse().message, code);
   }
 
   async verifyAccount(dto: VerifyAccountDto) {
     const user = await this.findUser(dto.username);
 
-    if (!user) {
+    if (!this.isActive(user) || !this.hasChannel(user, dto.channel)) {
       throw new BadRequestException('Código inválido ou expirado.');
     }
 
@@ -70,19 +93,9 @@ export class AuthCodeService {
         ? 'EMAIL_VERIFICATION'
         : 'WHATSAPP_VERIFICATION';
 
-    const token = await this.validateCode(user.id, type, dto.code);
+    await this.consumeCode(user.id, type, dto.code);
 
     await this.prisma.$transaction([
-      this.prisma.user_tokens.update({
-        where: {
-          id: token.id,
-        },
-        data: {
-          status: 'I',
-          used_at: new Date(),
-        },
-      }),
-
       this.prisma.users.update({
         where: {
           id: user.id,
@@ -114,30 +127,29 @@ export class AuthCodeService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.findUser(dto.username);
 
-    if (
-      !user ||
-      user.status !== 'A' ||
-      user.person.status !== 'A' ||
-      !this.hasChannel(user, dto.channel)
-    ) {
+    if (!this.isActive(user) || !this.hasChannel(user, dto.channel)) {
       return this.genericPasswordResponse();
     }
 
     const code = await this.createCode(user.id, 'PASSWORD_RESET');
 
+    if (!code) {
+      return this.genericPasswordResponse();
+    }
+
     await this.deliverCode(user, dto.channel, code, 'PASSWORD_RESET');
 
-    return this.codeResponse('Código de recuperação gerado.', code);
+    return this.codeResponse(this.genericPasswordResponse().message, code);
   }
 
   async resetPassword(dto: ResetPasswordDto) {
     const user = await this.findUser(dto.username);
 
-    if (!user) {
+    if (!this.isActive(user)) {
       throw new BadRequestException('Código inválido ou expirado.');
     }
 
-    const token = await this.validateCode(user.id, 'PASSWORD_RESET', dto.code);
+    await this.consumeCode(user.id, 'PASSWORD_RESET', dto.code);
 
     const passwordHash = await argon2.hash(dto.newPassword, {
       type: argon2.argon2id,
@@ -150,16 +162,6 @@ export class AuthCodeService {
         },
         data: {
           password_hash: passwordHash,
-        },
-      }),
-
-      this.prisma.user_tokens.update({
-        where: {
-          id: token.id,
-        },
-        data: {
-          status: 'I',
-          used_at: new Date(),
         },
       }),
 
@@ -198,14 +200,11 @@ export class AuthCodeService {
     });
   }
 
-  private hasChannel(
-    user: Awaited<ReturnType<AuthCodeService['findUser']>>,
-    channel: VerificationChannel,
-  ): boolean {
-    if (!user) {
-      return false;
-    }
+  private isActive(user: FoundUser | null): user is FoundUser {
+    return Boolean(user && user.status === 'A' && user.person.status === 'A');
+  }
 
+  private hasChannel(user: FoundUser, channel: VerificationChannel): boolean {
     const contactPerson = user.verificationPerson ?? user.person;
 
     if (channel === VerificationChannel.EMAIL) {
@@ -216,7 +215,7 @@ export class AuthCodeService {
   }
 
   private async deliverCode(
-    user: NonNullable<Awaited<ReturnType<AuthCodeService['findUser']>>>,
+    user: FoundUser,
     channel: VerificationChannel,
     code: string,
     purpose: CodePurpose,
@@ -240,11 +239,37 @@ export class AuthCodeService {
     });
   }
 
+  /**
+   * Gera um novo código e invalida os anteriores do mesmo tipo.
+   * Retorna null (sem gerar nada) se o usuário pediu um código do mesmo tipo
+   * há menos de CODE_COOLDOWN_MS ou já pediu CODE_MAX_PER_HOUR (somando
+   * todos os tipos) na última hora.
+   */
   private async createCode(
     userId: number,
-    tokenType:
-      'EMAIL_VERIFICATION' | 'WHATSAPP_VERIFICATION' | 'PASSWORD_RESET',
-  ) {
+    tokenType: CodeTokenType,
+  ): Promise<string | null> {
+    const now = Date.now();
+
+    const recent = await this.prisma.user_tokens.findMany({
+      where: {
+        user_id: userId,
+        token_type: { in: CODE_TOKEN_TYPES },
+        created_at: { gte: new Date(now - 60 * 60 * 1000) },
+      },
+      select: { created_at: true, token_type: true },
+      orderBy: { created_at: 'desc' },
+    });
+
+    const lastOfType = recent.find((token) => token.token_type === tokenType);
+
+    if (
+      recent.length >= CODE_MAX_PER_HOUR ||
+      (lastOfType && now - lastOfType.created_at.getTime() < CODE_COOLDOWN_MS)
+    ) {
+      return null;
+    }
+
     await this.prisma.user_tokens.updateMany({
       where: {
         user_id: userId,
@@ -263,7 +288,7 @@ export class AuthCodeService {
         user_id: userId,
         token_type: tokenType,
         token_hash: randomBytes(32).toString('hex'),
-        expires_at: new Date(Date.now() + 10 * 60 * 1000),
+        expires_at: new Date(now + CODE_TTL_MS),
         attempts: 0,
         status: 'A',
       },
@@ -281,12 +306,21 @@ export class AuthCodeService {
     return code;
   }
 
-  private async validateCode(
+  /**
+   * Valida e consome o código de forma atômica:
+   * - cada tentativa (certa ou errada) incrementa attempts no banco antes da
+   *   comparação, então requisições paralelas não passam do limite;
+   * - o consumo só vale para quem conseguir marcar used_at primeiro,
+   *   então o mesmo código não é usado duas vezes.
+   */
+  private async consumeCode(
     userId: number,
-    tokenType:
-      'EMAIL_VERIFICATION' | 'WHATSAPP_VERIFICATION' | 'PASSWORD_RESET',
+    tokenType: CodeTokenType,
     code: string,
   ) {
+    const invalid = () =>
+      new BadRequestException('Código inválido ou expirado.');
+
     const token = await this.prisma.user_tokens.findFirst({
       where: {
         user_id: userId,
@@ -300,41 +334,62 @@ export class AuthCodeService {
     });
 
     if (!token) {
-      throw new BadRequestException('Código inválido ou expirado.');
+      throw invalid();
     }
 
-    if (token.expires_at <= new Date() || token.attempts >= 5) {
+    const now = new Date();
+
+    if (token.expires_at <= now) {
       await this.prisma.user_tokens.update({
-        where: {
-          id: token.id,
-        },
-        data: {
-          status: 'I',
-        },
+        where: { id: token.id },
+        data: { status: 'I' },
       });
-
-      throw new BadRequestException('Código inválido ou expirado.');
+      throw invalid();
     }
 
-    const expectedHash = hashAuthCode(token.id, code, this.codeSecret);
+    const attempt = await this.prisma.user_tokens.updateMany({
+      where: {
+        id: token.id,
+        status: 'A',
+        used_at: null,
+        attempts: { lt: CODE_MAX_ATTEMPTS },
+      },
+      data: { attempts: { increment: 1 } },
+    });
 
-    if (expectedHash !== token.token_hash) {
-      const attempts = token.attempts + 1;
-
+    if (attempt.count === 0) {
       await this.prisma.user_tokens.update({
-        where: {
-          id: token.id,
-        },
-        data: {
-          attempts,
-          status: attempts >= 5 ? 'I' : 'A',
-        },
+        where: { id: token.id },
+        data: { status: 'I' },
       });
-
-      throw new BadRequestException('Código inválido ou expirado.');
+      throw invalid();
     }
 
-    return token;
+    const expected = Buffer.from(
+      hashAuthCode(token.id, code, this.codeSecret),
+      'hex',
+    );
+    const stored = Buffer.from(token.token_hash, 'hex');
+
+    if (
+      expected.length !== stored.length ||
+      !timingSafeEqual(expected, stored)
+    ) {
+      await this.prisma.user_tokens.updateMany({
+        where: { id: token.id, attempts: { gte: CODE_MAX_ATTEMPTS } },
+        data: { status: 'I' },
+      });
+      throw invalid();
+    }
+
+    const consumed = await this.prisma.user_tokens.updateMany({
+      where: { id: token.id, status: 'A', used_at: null },
+      data: { status: 'I', used_at: now },
+    });
+
+    if (consumed.count === 0) {
+      throw invalid();
+    }
   }
 
   private genericVerificationResponse() {
@@ -349,8 +404,15 @@ export class AuthCodeService {
     };
   }
 
+  /**
+   * Em desenvolvimento e testes o código volta na resposta para facilitar.
+   * Só quando NODE_ENV é explicitamente 'development' ou 'test':
+   * se a variável estiver vazia ou com outro valor, o código não vaza.
+   */
   private codeResponse(message: string, code: string) {
-    if (process.env.NODE_ENV === 'production') {
+    const env = process.env.NODE_ENV;
+
+    if (env !== 'development' && env !== 'test') {
       return { message };
     }
 

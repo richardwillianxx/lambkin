@@ -143,14 +143,41 @@ async function rawRequest(path: string, options: RequestOptions) {
   }
 }
 
-/** Renova a sessão usando o cookie. Requisições simultâneas compartilham a mesma renovação. */
+function postRefresh() {
+  return rawRequest("/auth/refresh", { method: "POST", auth: false }).catch(
+    () => null,
+  );
+}
+
+/** false quando a API diz que nem havia cookie (visitante sem sessão). */
+async function hasRefreshCookie(response: Response) {
+  try {
+    const body = (await response.clone().json()) as { code?: string };
+    return body.code !== "REFRESH_TOKEN_MISSING";
+  } catch {
+    return true;
+  }
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Renova a sessão usando o cookie. Requisições simultâneas da mesma aba
+ * compartilham a mesma renovação.
+ *
+ * A API troca o refresh token a cada uso e aceita cada um só uma vez.
+ * Se outra aba renovou no mesmo instante, esta recebe 401 com o cookie
+ * antigo; o navegador já terá o cookie novo, então tenta mais uma vez.
+ */
 export function refreshSession(): Promise<SessionResponse | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
-      const response = await rawRequest("/auth/refresh", {
-        method: "POST",
-        auth: false,
-      }).catch(() => null);
+      let response = await postRefresh();
+
+      if (response?.status === 401 && (await hasRefreshCookie(response))) {
+        await wait(400);
+        response = await postRefresh();
+      }
 
       if (!response || !response.ok) {
         setAccessToken(null);

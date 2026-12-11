@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   CreatePostDto,
@@ -28,13 +28,13 @@ export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
   @Post()
-  create(@CurrentUser() user: AccessTokenPayload, @Body() dto: CreatePostDto) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreatePostDto) {
     return this.postsService.create(user, dto);
   }
 
   @Get()
   findAll(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListPostsQueryDto,
   ) {
     return this.postsService.findAll(user, query);
@@ -42,7 +42,7 @@ export class PostsController {
 
   @Get(':id')
   findOne(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.postsService.findOne(user, id);
@@ -50,7 +50,7 @@ export class PostsController {
 
   @Patch(':id')
   update(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePostDto,
   ) {
@@ -59,7 +59,7 @@ export class PostsController {
 
   @Delete(':id')
   remove(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.postsService.remove(user, id);
@@ -67,7 +67,7 @@ export class PostsController {
 
   @Post(':id/reaction')
   react(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ReactToPostDto,
   ) {
@@ -76,7 +76,7 @@ export class PostsController {
 
   @Delete(':id/reaction')
   removeReaction(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.postsService.removeReaction(user, id);
@@ -85,7 +85,7 @@ export class PostsController {
   @Post(':id/media')
   attachMedia(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     postId: number,
     @Body()
@@ -97,7 +97,7 @@ export class PostsController {
   @Delete(':id/media/:mediaId')
   detachMedia(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     postId: number,
     @Param('mediaId', ParseIntPipe)

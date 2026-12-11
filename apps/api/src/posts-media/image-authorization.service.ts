@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { calculateAge, SELF_CONSENT_MIN_AGE } from '../common/age';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthorizeImageDto } from './dto/image-authorization.dto';
@@ -17,11 +17,11 @@ export class ImageAuthorizationService {
   ) {}
 
   async authorize(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     personId: number,
     dto: AuthorizeImageDto,
   ) {
-    const person = await this.ensurePersonExists(personId);
+    const person = await this.ensurePersonExists(user, personId);
 
     await this.ensureCanAuthorize(user, personId, person.birth_date);
 
@@ -61,8 +61,8 @@ export class ImageAuthorizationService {
     return authorization;
   }
 
-  async findOne(user: AccessTokenPayload, personId: number) {
-    const person = await this.ensurePersonExists(personId);
+  async findOne(user: AuthenticatedUser, personId: number) {
+    const person = await this.ensurePersonExists(user, personId);
 
     await this.ensureCanView(user, personId, person.birth_date);
 
@@ -79,8 +79,8 @@ export class ImageAuthorizationService {
     return authorization;
   }
 
-  async revoke(user: AccessTokenPayload, personId: number) {
-    const person = await this.ensurePersonExists(personId);
+  async revoke(user: AuthenticatedUser, personId: number) {
+    const person = await this.ensurePersonExists(user, personId);
 
     await this.ensureCanAuthorize(user, personId, person.birth_date);
 
@@ -117,7 +117,11 @@ export class ImageAuthorizationService {
     };
   }
 
-  private async ensurePersonExists(personId: number) {
+  /**
+   * Para quem não é admin, pessoa inexistente responde 403 (igual a "sem
+   * permissão"), para não revelar quais IDs de pessoa existem.
+   */
+  private async ensurePersonExists(user: AuthenticatedUser, personId: number) {
     const person = await this.prisma.people.findUnique({
       where: {
         id: personId,
@@ -125,6 +129,11 @@ export class ImageAuthorizationService {
     });
 
     if (!person || person.status !== 'A') {
+      if (!user.isSystemAdmin) {
+        throw new ForbiddenException(
+          'Usuário sem permissão para esta autorização de imagem.',
+        );
+      }
       throw new NotFoundException('Pessoa não encontrada.');
     }
 
@@ -132,7 +141,7 @@ export class ImageAuthorizationService {
   }
 
   private async ensureCanAuthorize(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     personId: number,
     birthDate: Date,
   ) {
@@ -164,7 +173,7 @@ export class ImageAuthorizationService {
   }
 
   private async ensureCanView(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     personId: number,
     birthDate: Date,
   ) {

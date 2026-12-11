@@ -1,14 +1,23 @@
 import { Type } from 'class-transformer';
 import {
-  IsDateString,
-  IsIn,
   IsEmail,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  MaxLength,
+  Min,
+  ValidateIf,
 } from 'class-validator';
+import {
+  IsBirthDate,
+  STATE_PATTERN,
+  WHATSAPP_PATTERN,
+  ZIP_CODE_PATTERN,
+} from '../../common/validators';
 
 export enum PersonRole {
   MINISTRY = 'MINISTRY',
@@ -24,6 +33,7 @@ export enum PersonGender {
 
 export class CreatePersonDto {
   @IsInt()
+  @Min(1)
   congregationId!: number;
 
   @IsEnum(PersonRole)
@@ -34,59 +44,81 @@ export class CreatePersonDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(180)
   fullName!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   preferredName!: string;
 
-  @IsDateString()
+  @IsBirthDate()
   birthDate!: string;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsEmail()
-  email?: string;
+  @MaxLength(254)
+  email?: string | null;
 
   @IsOptional()
-  @IsString()
-  whatsapp?: string;
+  @ValidateIf((_, value) => value !== null)
+  @Matches(WHATSAPP_PATTERN, {
+    message: 'whatsapp deve conter de 10 a 15 dígitos (DDD + número).',
+  })
+  whatsapp?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  street?: string;
+  @MaxLength(150)
+  street?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  number?: string;
+  @MaxLength(20)
+  number?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  complement?: string;
+  @MaxLength(100)
+  complement?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  district?: string;
+  @MaxLength(100)
+  district?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  city?: string;
+  @MaxLength(100)
+  city?: string | null;
 
   @IsOptional()
-  @IsString()
-  state?: string;
+  @ValidateIf((_, value) => value !== null)
+  @Matches(STATE_PATTERN, { message: 'state deve ser a sigla com 2 letras.' })
+  state?: string | null;
 
   @IsOptional()
-  @IsString()
-  zipCode?: string;
+  @ValidateIf((_, value) => value !== null)
+  @Matches(ZIP_CODE_PATTERN, { message: 'zipCode deve ter 8 dígitos.' })
+  zipCode?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  notes?: string;
+  @MaxLength(5000)
+  notes?: string | null;
 }
 
 export class ListPeopleQueryDto {
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   search?: string;
 
   @IsOptional()
@@ -110,6 +142,7 @@ export class UpdatePersonDto {
 
   @IsOptional()
   @IsInt()
+  @Min(1)
   congregationId?: number;
 
   @IsOptional()
@@ -123,54 +156,75 @@ export class UpdatePersonDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(180)
   fullName?: string;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   preferredName?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsBirthDate()
   birthDate?: string;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsEmail()
-  email?: string;
+  @MaxLength(254)
+  email?: string | null;
 
   @IsOptional()
-  @IsString()
-  whatsapp?: string;
+  @ValidateIf((_, value) => value !== null)
+  @Matches(WHATSAPP_PATTERN, {
+    message: 'whatsapp deve conter de 10 a 15 dígitos (DDD + número).',
+  })
+  whatsapp?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  street?: string;
+  @MaxLength(150)
+  street?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  number?: string;
+  @MaxLength(20)
+  number?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  complement?: string;
+  @MaxLength(100)
+  complement?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  district?: string;
+  @MaxLength(100)
+  district?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  city?: string;
+  @MaxLength(100)
+  city?: string | null;
 
   @IsOptional()
-  @IsString()
-  state?: string;
+  @ValidateIf((_, value) => value !== null)
+  @Matches(STATE_PATTERN, { message: 'state deve ser a sigla com 2 letras.' })
+  state?: string | null;
 
   @IsOptional()
-  @IsString()
-  zipCode?: string;
+  @ValidateIf((_, value) => value !== null)
+  @Matches(ZIP_CODE_PATTERN, { message: 'zipCode deve ter 8 dígitos.' })
+  zipCode?: string | null;
 
   @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
-  notes?: string;
+  @MaxLength(5000)
+  notes?: string | null;
 }

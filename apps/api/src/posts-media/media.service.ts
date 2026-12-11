@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ConfirmMediaUploadDto,
@@ -39,10 +39,7 @@ export class MediaService {
     private readonly audit: AuditService,
   ) {}
 
-  async createUploadUrl(
-    user: AccessTokenPayload,
-    dto: CreateMediaUploadUrlDto,
-  ) {
+  async createUploadUrl(user: AuthenticatedUser, dto: CreateMediaUploadUrlDto) {
     this.validateMedia(dto.mimeType, dto.sizeBytes);
 
     const storageKey = this.storage.generateStorageKey(user.sub, dto.mimeType);
@@ -50,6 +47,7 @@ export class MediaService {
     const uploadUrl = await this.storage.createUploadUrl(
       storageKey,
       dto.mimeType,
+      dto.sizeBytes,
     );
 
     return {
@@ -62,7 +60,7 @@ export class MediaService {
     };
   }
 
-  async confirmUpload(user: AccessTokenPayload, dto: ConfirmMediaUploadDto) {
+  async confirmUpload(user: AuthenticatedUser, dto: ConfirmMediaUploadDto) {
     this.validateMedia(dto.mimeType, dto.sizeBytes);
 
     this.ensureStorageKeyBelongsToUser(user.sub, dto.storageKey);
@@ -92,6 +90,7 @@ export class MediaService {
     }
 
     if (objectMetadata.ContentLength !== dto.sizeBytes) {
+      await this.discardObject(dto.storageKey);
       throw new BadRequestException(
         'Tamanho do arquivo enviado não corresponde ao informado.',
       );
@@ -102,6 +101,7 @@ export class MediaService {
       .toLowerCase();
 
     if (storedMimeType !== dto.mimeType.toLowerCase()) {
+      await this.discardObject(dto.storageKey);
       throw new BadRequestException(
         'Tipo do arquivo enviado não corresponde ao informado.',
       );
@@ -129,7 +129,7 @@ export class MediaService {
     return media;
   }
 
-  async getAccessUrl(user: AccessTokenPayload, mediaId: number) {
+  async getAccessUrl(user: AuthenticatedUser, mediaId: number) {
     const media = await this.prisma.media.findFirst({
       where: {
         id: mediaId,
@@ -172,7 +172,7 @@ export class MediaService {
     };
   }
 
-  async remove(user: AccessTokenPayload, mediaId: number) {
+  async remove(user: AuthenticatedUser, mediaId: number) {
     const media = await this.prisma.media.findFirst({
       where: {
         id: mediaId,
@@ -249,6 +249,17 @@ export class MediaService {
         isImage
           ? 'Imagem excede o limite de 10 MB.'
           : 'Vídeo excede o limite de 100 MB.',
+      );
+    }
+  }
+
+  /** Remove do S3 um arquivo recusado na confirmação (não fica órfão). */
+  private async discardObject(storageKey: string) {
+    try {
+      await this.storage.deleteObject(storageKey);
+    } catch (error) {
+      this.logger.warn(
+        `Falha ao remover arquivo recusado ${storageKey}: ${String(error)}`,
       );
     }
   }

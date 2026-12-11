@@ -53,15 +53,26 @@ export class MediaStorageService {
     );
   }
 
-  async createUploadUrl(storageKey: string, mimeType: string) {
+  /**
+   * URL de upload assinada com tipo e tamanho exatos: o S3 recusa o PUT se
+   * o arquivo tiver outro Content-Type ou outro tamanho. Assim ninguém usa
+   * a URL para subir um arquivo maior que o limite validado na API.
+   */
+  async createUploadUrl(
+    storageKey: string,
+    mimeType: string,
+    sizeBytes: number,
+  ) {
     const command = new PutObjectCommand({
       Bucket: this.bucket,
       Key: storageKey,
       ContentType: mimeType,
+      ContentLength: sizeBytes,
     });
 
     return getSignedUrl(this.client, command, {
       expiresIn: UPLOAD_URL_TTL_SECONDS,
+      signableHeaders: new Set(['content-type', 'content-length']),
     });
   }
 

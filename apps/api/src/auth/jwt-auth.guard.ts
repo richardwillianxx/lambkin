@@ -7,7 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessTokenPayload } from './auth.types';
+import type { AccessTokenPayload, AuthenticatedUser } from './auth.types';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -19,7 +19,7 @@ export class JwtAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
       .switchToHttp()
-      .getRequest<Request & { user?: AccessTokenPayload }>();
+      .getRequest<Request & { user?: AuthenticatedUser }>();
 
     const authorization = request.headers.authorization;
 
@@ -63,10 +63,17 @@ export class JwtAuthGuard implements CanActivate {
 
     // O payload pode estar desatualizado (ex.: admin revogado durante os 15 min
     // de validade do token). O valor do banco é a fonte da verdade.
+    const person = session.users.person;
+
     request.user = {
-      ...payload,
+      sub: payload.sub,
+      personId: payload.personId,
+      sessionId: payload.sessionId,
+      username: session.users.username,
       isSystemAdmin: session.users.is_system_admin,
-    } satisfies AccessTokenPayload;
+      role: person.role,
+      congregationId: person.congregation_id,
+    } satisfies AuthenticatedUser;
 
     return true;
   }

@@ -68,6 +68,10 @@ run_test \
   "test-v1-api.sh" \
   "V1 / PERFIL / CONTAS / RANKING / FEED"
 
+run_test \
+  "test-security.sh" \
+  "SEGURANÇA (REVISÃO DE CÓDIGO)"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

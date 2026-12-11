@@ -8,7 +8,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ensureSystemAdmin } from '../common/system-admin';
@@ -24,13 +24,13 @@ export class CongregationsController {
   constructor(private readonly congregationsService: CongregationsService) {}
 
   @Get()
-  findAll(@CurrentUser() user: AccessTokenPayload) {
+  findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.congregationsService.findAll(user);
   }
 
   @Get(':id')
   findOne(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.congregationsService.findOne(user, id);
@@ -38,7 +38,7 @@ export class CongregationsController {
 
   @Post()
   create(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateCongregationDto,
   ) {
     ensureSystemAdmin(user);
@@ -47,7 +47,7 @@ export class CongregationsController {
 
   @Patch(':id')
   update(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCongregationDto,
   ) {

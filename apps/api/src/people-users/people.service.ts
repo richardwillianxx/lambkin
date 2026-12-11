@@ -9,7 +9,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../admin-audit/audit.service';
 import { formatDateOnly } from '../auth/auth-user';
 import { AuthService } from '../auth/auth.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { VerificationChannel } from '../auth/auth.types';
 import { calculateAge, SELF_CONSENT_MIN_AGE } from '../common/age';
 import { PrismaService } from '../prisma/prisma.service';
@@ -43,6 +43,12 @@ function normalizeOptional(value: string | null | undefined) {
   return trimmed ? trimmed : null;
 }
 
+/** Igual a normalizeOptional, em maiúsculas (UF). */
+function upperOptional(value: string | null | undefined) {
+  const normalized = normalizeOptional(value);
+  return typeof normalized === 'string' ? normalized.toUpperCase() : normalized;
+}
+
 @Injectable()
 export class PeopleService {
   constructor(
@@ -55,7 +61,7 @@ export class PeopleService {
   // Pessoas
   // ----------------------------------------------------------------
 
-  async createPerson(admin: AccessTokenPayload, dto: CreatePersonDto) {
+  async createPerson(admin: AuthenticatedUser, dto: CreatePersonDto) {
     await this.ensureActiveCongregation(dto.congregationId);
 
     const data = {
@@ -76,14 +82,14 @@ export class PeopleService {
         birth_date: new Date(dto.birthDate),
         email: data.email ?? null,
         whatsapp: data.whatsapp ?? null,
-        street: dto.street ?? null,
-        number: dto.number ?? null,
-        complement: dto.complement ?? null,
-        district: dto.district ?? null,
-        city: dto.city ?? null,
-        state: dto.state?.toUpperCase() ?? null,
-        zip_code: dto.zipCode ?? null,
-        notes: dto.notes ?? null,
+        street: normalizeOptional(dto.street) ?? null,
+        number: normalizeOptional(dto.number) ?? null,
+        complement: normalizeOptional(dto.complement) ?? null,
+        district: normalizeOptional(dto.district) ?? null,
+        city: normalizeOptional(dto.city) ?? null,
+        state: upperOptional(dto.state) ?? null,
+        zip_code: normalizeOptional(dto.zipCode) ?? null,
+        notes: normalizeOptional(dto.notes) ?? null,
       },
     });
 
@@ -240,11 +246,19 @@ export class PeopleService {
   }
 
   async updatePerson(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     id: number,
     dto: UpdatePersonDto,
   ) {
     await this.ensurePersonExists(id);
+
+    // O admin não pode inativar o próprio cadastro (perderia o acesso e
+    // poderia deixar o sistema sem nenhum administrador ativo).
+    if (dto.status === 'I' && id === admin.personId) {
+      throw new BadRequestException(
+        'Você não pode inativar o seu próprio cadastro.',
+      );
+    }
 
     if (dto.congregationId !== undefined) {
       await this.ensureActiveCongregation(dto.congregationId);
@@ -269,14 +283,14 @@ export class PeopleService {
         birth_date: dto.birthDate ? new Date(dto.birthDate) : undefined,
         email: data.email,
         whatsapp: data.whatsapp,
-        street: dto.street,
-        number: dto.number,
-        complement: dto.complement,
-        district: dto.district,
-        city: dto.city,
-        state: dto.state?.toUpperCase(),
-        zip_code: dto.zipCode,
-        notes: dto.notes,
+        street: normalizeOptional(dto.street),
+        number: normalizeOptional(dto.number),
+        complement: normalizeOptional(dto.complement),
+        district: normalizeOptional(dto.district),
+        city: normalizeOptional(dto.city),
+        state: upperOptional(dto.state),
+        zip_code: normalizeOptional(dto.zipCode),
+        notes: normalizeOptional(dto.notes),
         status: dto.status,
       },
     });
@@ -351,7 +365,7 @@ export class PeopleService {
   }
 
   async createAccount(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     personId: number,
     dto: CreateUserDto,
   ) {
@@ -474,7 +488,7 @@ export class PeopleService {
   }
 
   async updateAccount(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     personId: number,
     dto: UpdateUserDto,
   ) {
@@ -544,7 +558,7 @@ export class PeopleService {
   }
 
   async resetAccountPassword(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     personId: number,
     dto: ResetUserPasswordDto,
   ) {
@@ -578,11 +592,34 @@ export class PeopleService {
    * Útil enquanto não há provedor de e-mail/WhatsApp configurado.
    */
   async markAccountVerified(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     personId: number,
     dto: MarkVerifiedDto,
   ) {
-    const account = await this.getAccountOrThrow(personId);
+    const account = await this.prisma.users.findUnique({
+      where: { person_id: personId },
+      include: { person: true, verificationPerson: true },
+    });
+
+    if (!account) {
+      throw new NotFoundException('Conta não encontrada.');
+    }
+
+    // Só confirma um canal que existe no cadastro de contato
+    // (o responsável, quando a conta é de menor de idade).
+    const contact = account.verificationPerson ?? account.person;
+    const hasChannel =
+      dto.channel === VerificationChannel.EMAIL
+        ? Boolean(contact.email)
+        : Boolean(contact.whatsapp);
+
+    if (!hasChannel) {
+      throw new BadRequestException(
+        dto.channel === VerificationChannel.EMAIL
+          ? 'O cadastro de contato não tem e-mail.'
+          : 'O cadastro de contato não tem WhatsApp.',
+      );
+    }
 
     await this.prisma.users.update({
       where: { id: account.id },
@@ -608,7 +645,7 @@ export class PeopleService {
   // ----------------------------------------------------------------
 
   async linkGuardian(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     childPersonId: number,
     dto: LinkGuardianDto,
   ) {
@@ -663,7 +700,7 @@ export class PeopleService {
   }
 
   async unlinkGuardian(
-    admin: AccessTokenPayload,
+    admin: AuthenticatedUser,
     childPersonId: number,
     guardianPersonId: number,
   ) {

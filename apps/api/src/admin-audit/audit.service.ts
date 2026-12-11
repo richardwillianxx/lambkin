@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { getRequestIp } from '../common/request-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogQueryDto } from './dto/audit-log-query.dto';
@@ -63,7 +63,7 @@ export class AuditService {
     }
   }
 
-  async findAll(user: AccessTokenPayload, query: AuditLogQueryDto) {
+  async findAll(user: AuthenticatedUser, query: AuditLogQueryDto) {
     await this.ensureSystemAdmin(user.sub);
 
     const page = query.page ?? 1;
@@ -171,7 +171,7 @@ export class AuditService {
     };
   }
 
-  async findOne(user: AccessTokenPayload, auditLogId: number) {
+  async findOne(user: AuthenticatedUser, auditLogId: number) {
     await this.ensureSystemAdmin(user.sub);
 
     const auditLog = await this.prisma.audit_logs.findUnique({

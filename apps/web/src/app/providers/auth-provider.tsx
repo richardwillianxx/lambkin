@@ -28,6 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
   const statusRef = useRef(status);
+  // Durante o logout a API pode responder 401 (token já vencido);
+  // não é "sessão expirada", então não mostra o aviso.
+  const loggingOutRef = useRef(false);
 
   useEffect(() => {
     statusRef.current = status;
@@ -55,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setStatus("authenticated");
           return;
         }
-        if (statusRef.current === "authenticated") {
+        if (statusRef.current === "authenticated" && !loggingOutRef.current) {
           toast.info("Sua sessão expirou. Entre novamente.");
         }
         setUser(null);
@@ -82,10 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    loggingOutRef.current = true;
     try {
       await api("/auth/logout", { method: "POST" });
     } catch {
       // Mesmo se a API falhar, a sessão local é encerrada.
+    } finally {
+      loggingOutRef.current = false;
     }
     setAccessToken(null);
     setUser(null);

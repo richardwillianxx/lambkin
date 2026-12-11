@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateCongregationDto,
@@ -30,7 +30,7 @@ export class CongregationsService {
   ) {}
 
   /** Admin vê todas; demais usuários veem só as ativas. */
-  findAll(user: AccessTokenPayload) {
+  findAll(user: AuthenticatedUser) {
     return this.prisma.congregations.findMany({
       where: user.isSystemAdmin ? {} : { status: 'A' },
       select: {
@@ -43,7 +43,7 @@ export class CongregationsService {
     });
   }
 
-  async findOne(user: AccessTokenPayload, id: number) {
+  async findOne(user: AuthenticatedUser, id: number) {
     const congregation = await this.prisma.congregations.findUnique({
       where: { id },
       select: congregationSelect,
@@ -56,7 +56,7 @@ export class CongregationsService {
     return congregation;
   }
 
-  async create(user: AccessTokenPayload, dto: CreateCongregationDto) {
+  async create(user: AuthenticatedUser, dto: CreateCongregationDto) {
     const congregation = await this.prisma.congregations.create({
       data: {
         name: dto.name.trim(),
@@ -84,7 +84,7 @@ export class CongregationsService {
   }
 
   async update(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     id: number,
     dto: UpdateCongregationDto,
   ) {

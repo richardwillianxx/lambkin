@@ -1,13 +1,38 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { assertAllowed, Permissions } from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateQuizDto, UpdateQuizDto } from './dto/quiz.dto';
+
+const quizListSelect = {
+  id: true,
+  title: true,
+  description: true,
+  quiz_state: true,
+  max_attempts: true,
+  created_by_user_id: true,
+  created_at: true,
+  updated_at: true,
+  users: {
+    select: {
+      id: true,
+      username: true,
+      person: {
+        select: {
+          id: true,
+          full_name: true,
+          preferred_name: true,
+          role: true,
+        },
+      },
+    },
+  },
+} as const;
 
 @Injectable()
 export class QuizzesService {
@@ -21,7 +46,7 @@ export class QuizzesService {
    * desempenho do usuário (tentativas e melhor resultado).
    */
   private async withStats<T extends { id: number; created_by_user_id: number }>(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizzes: T[],
   ) {
     const quizIds = quizzes.map((quiz) => quiz.id);
@@ -56,13 +81,13 @@ export class QuizzesService {
         myAttemptsCount: attempts?._count._all ?? 0,
         myBestScore: attempts?._max.score ?? null,
         myBestCorrectAnswers: attempts?._max.correct_answers ?? null,
-        canManage: user.isSystemAdmin || quiz.created_by_user_id === user.sub,
+        canManage: Permissions.canManageQuiz(user, quiz.created_by_user_id),
       };
     });
   }
 
-  async create(user: AccessTokenPayload, dto: CreateQuizDto) {
-    await this.ensureCanCreateQuiz(user);
+  async create(user: AuthenticatedUser, dto: CreateQuizDto) {
+    this.ensureCanCreateQuiz(user);
 
     const quiz = await this.prisma.quizzes.create({
       data: {
@@ -85,36 +110,13 @@ export class QuizzesService {
     return quiz;
   }
 
-  async findAll(user: AccessTokenPayload) {
+  async findAll(user: AuthenticatedUser) {
     if (user.isSystemAdmin) {
       const quizzes = await this.prisma.quizzes.findMany({
         where: {
           status: 'A',
         },
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          quiz_state: true,
-          max_attempts: true,
-          created_by_user_id: true,
-          created_at: true,
-          updated_at: true,
-          users: {
-            select: {
-              id: true,
-              username: true,
-              person: {
-                select: {
-                  id: true,
-                  full_name: true,
-                  preferred_name: true,
-                  role: true,
-                },
-              },
-            },
-          },
-        },
+        select: quizListSelect,
         orderBy: {
           created_at: 'desc',
         },
@@ -138,30 +140,7 @@ export class QuizzesService {
           },
         ],
       },
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        quiz_state: true,
-        max_attempts: true,
-        created_by_user_id: true,
-        created_at: true,
-        updated_at: true,
-        users: {
-          select: {
-            id: true,
-            username: true,
-            person: {
-              select: {
-                id: true,
-                full_name: true,
-                preferred_name: true,
-                role: true,
-              },
-            },
-          },
-        },
-      },
+      select: quizListSelect,
       orderBy: {
         created_at: 'desc',
       },
@@ -170,11 +149,11 @@ export class QuizzesService {
     return this.withStats(user, quizzes);
   }
 
-  async findOne(user: AccessTokenPayload, quizId: number) {
+  async findOne(user: AuthenticatedUser, quizId: number) {
     const quiz = await this.getQuizOrThrow(quizId);
 
     if (quiz.quiz_state === 'DRAFT') {
-      await this.ensureCanManageQuiz(user, quiz.created_by_user_id);
+      this.ensureCanManageQuiz(user, quiz.created_by_user_id);
 
       const draft = await this.prisma.quizzes.findUnique({
         where: {
@@ -271,10 +250,10 @@ export class QuizzesService {
     return withStats;
   }
 
-  async update(user: AccessTokenPayload, quizId: number, dto: UpdateQuizDto) {
+  async update(user: AuthenticatedUser, quizId: number, dto: UpdateQuizDto) {
     const quiz = await this.getQuizOrThrow(quizId);
 
-    await this.ensureCanManageQuiz(user, quiz.created_by_user_id);
+    this.ensureCanManageQuiz(user, quiz.created_by_user_id);
 
     this.ensureQuizIsDraft(quiz.quiz_state);
 
@@ -300,10 +279,10 @@ export class QuizzesService {
     return updated;
   }
 
-  async remove(user: AccessTokenPayload, quizId: number) {
+  async remove(user: AuthenticatedUser, quizId: number) {
     const quiz = await this.getQuizOrThrow(quizId);
 
-    await this.ensureCanManageQuiz(user, quiz.created_by_user_id);
+    this.ensureCanManageQuiz(user, quiz.created_by_user_id);
 
     this.ensureQuizIsDraft(quiz.quiz_state);
 
@@ -343,49 +322,19 @@ export class QuizzesService {
     return quiz;
   }
 
-  async ensureCanCreateQuiz(user: AccessTokenPayload) {
-    if (user.isSystemAdmin) {
-      return;
-    }
-
-    const account = await this.prisma.users.findUnique({
-      where: {
-        id: user.sub,
-      },
-      select: {
-        status: true,
-        person: {
-          select: {
-            status: true,
-            role: true,
-          },
-        },
-      },
-    });
-
-    if (!account || account.status !== 'A' || account.person.status !== 'A') {
-      throw new ForbiddenException('Usuário sem permissão para criar quizzes.');
-    }
-
-    const allowedRoles = ['MINISTRY', 'ASSISTANT'];
-
-    if (!allowedRoles.includes(account.person.role)) {
-      throw new ForbiddenException('Usuário sem permissão para criar quizzes.');
-    }
+  ensureCanCreateQuiz(user: AuthenticatedUser) {
+    assertAllowed(
+      Permissions.canCreateQuiz(user),
+      'Usuário sem permissão para criar quizzes.',
+    );
   }
 
-  async ensureCanManageQuiz(user: AccessTokenPayload, createdByUserId: number) {
-    if (user.isSystemAdmin) {
-      return;
-    }
-
-    if (user.sub !== createdByUserId) {
-      throw new ForbiddenException(
-        'Usuário sem permissão para alterar este quiz.',
-      );
-    }
-
-    await this.ensureCanCreateQuiz(user);
+  /** Criador (que ainda tenha papel de criar quizzes) ou Admin. */
+  ensureCanManageQuiz(user: AuthenticatedUser, createdByUserId: number) {
+    assertAllowed(
+      Permissions.canManageQuiz(user, createdByUserId),
+      'Usuário sem permissão para alterar este quiz.',
+    );
   }
 
   ensureQuizIsDraft(quizState: string) {

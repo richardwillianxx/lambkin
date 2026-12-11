@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle, LockKeyhole } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -13,13 +13,17 @@ import {
   AuthShell,
   DevelopmentCodeHint,
 } from "@/features/auth/components/auth-shell";
+import { useCooldown } from "@/hooks/use-cooldown";
 import { api, getErrorMessage } from "@/lib/api/client";
 import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
 
 const schema = z
   .object({
     code: z.string().regex(/^\d{6}$/, "O código tem 6 dígitos."),
-    newPassword: z.string().min(6, "Use pelo menos 6 caracteres."),
+    newPassword: z
+      .string()
+      .min(6, "Use pelo menos 6 caracteres.")
+      .max(128, "Use no máximo 128 caracteres."),
     confirmPassword: z.string(),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
@@ -39,6 +43,12 @@ export function ResetPasswordPage() {
   const [devCode, setDevCode] = useState(state?.developmentCode);
   const [error, setError] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
+  // O código acabou de ser pedido na tela anterior: já começa contando.
+  const cooldown = useCooldown();
+  const startCooldown = cooldown.start;
+  useEffect(() => {
+    startCooldown();
+  }, [startCooldown]);
 
   const {
     register,
@@ -74,6 +84,7 @@ export function ResetPasswordPage() {
         body: { username: state!.username, channel: state!.channel },
       });
       setDevCode(response.developmentCode);
+      cooldown.start();
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -163,9 +174,13 @@ export function ResetPasswordPage() {
           variant="ghost"
           className="w-full"
           onClick={resend}
-          disabled={resending}
+          disabled={resending || cooldown.active}
         >
-          {resending ? "Enviando..." : "Reenviar código"}
+          {resending
+            ? "Enviando..."
+            : cooldown.active
+              ? `Reenviar código em ${cooldown.remaining}s`
+              : "Reenviar código"}
         </Button>
       </form>
     </AuthShell>
