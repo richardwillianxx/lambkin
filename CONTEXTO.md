@@ -16,6 +16,16 @@
 
 ---
 
+## 0.9 Administração e conta (12/12/2026)
+
+### Encerrar sessões
+
+- Banco (migration `20261212040000_session_devices`): `user_sessions.user_agent`, `ip_address`, `last_used_at` (gravados no login e a cada renovação).
+- `GET /me/sessions` (aparelho e navegador legíveis, IP, último uso, `current`), `DELETE /me/sessions/:id`, `POST /me/sessions/revoke-others`. Vale na hora (o guard confere a sessão no banco). Fica na auditoria.
+- Web: card "Onde você está conectado" no perfil, com "Sair" por aparelho e "Sair dos outros". Testes: `scripts/test-sessions.sh` (13).
+
+---
+
 ## 0.8 Ficha de recitativo (12/12/2026)
 
 - Banco (migration `20261212020000_recitative_verses`): `recitatives.verse_start` e `verse_end` (preenchidos a partir do `bible_verse` existente). `bible_verse` continua como texto pronto ("1-4").

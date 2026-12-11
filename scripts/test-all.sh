@@ -100,6 +100,10 @@ run_test \
   "test-recitative-sheet.sh" \
   "FICHA DE RECITATIVO"
 
+run_test \
+  "test-sessions.sh" \
+  "SESSÕES"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"
