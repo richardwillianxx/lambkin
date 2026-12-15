@@ -9,6 +9,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
+import { AUTH_THROTTLE } from '../common/throttle';
 import type { Request, Response } from 'express';
 import { AuthCodeService } from './auth-code.service';
 import { AuthService } from './auth.service';
@@ -32,6 +34,7 @@ export class AuthController {
   ) {}
 
   @Post('login')
+  @Throttle(AUTH_THROTTLE)
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true })
@@ -53,7 +56,8 @@ export class AuthController {
     @Res({ passthrough: true })
     response: Response,
   ) {
-    const refreshToken = request.cookies?.[REFRESH_COOKIE_NAME];
+    const cookies = request.cookies as Record<string, string | undefined>;
+    const refreshToken = cookies?.[REFRESH_COOKIE_NAME];
 
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token não informado.');
@@ -77,9 +81,12 @@ export class AuthController {
     @Res({ passthrough: true })
     response: Response,
   ) {
-    await this.authService.logout(user.sessionId);
+    await this.authService.logout(user);
 
     response.clearCookie(REFRESH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: this.configService.get('NODE_ENV') === 'production',
+      sameSite: 'lax',
       path: '/auth',
     });
 
@@ -98,21 +105,25 @@ export class AuthController {
   }
 
   @Post('verification/resend')
+  @Throttle(AUTH_THROTTLE)
   resendVerification(@Body() dto: ResendVerificationDto) {
     return this.authCodeService.resendVerification(dto);
   }
 
   @Post('verification/confirm')
+  @Throttle(AUTH_THROTTLE)
   verifyAccount(@Body() dto: VerifyAccountDto) {
     return this.authCodeService.verifyAccount(dto);
   }
 
   @Post('password/forgot')
+  @Throttle(AUTH_THROTTLE)
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authCodeService.forgotPassword(dto);
   }
 
   @Post('password/reset')
+  @Throttle(AUTH_THROTTLE)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authCodeService.resetPassword(dto);
   }

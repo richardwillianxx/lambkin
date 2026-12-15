@@ -43,9 +43,14 @@ run_test \
   "test-posts-media.sh" \
   "POSTS / MEDIA"
 
-run_test \
-  "test-media-s3.sh" \
-  "MEDIA / AWS S3"
+if [ "${SKIP_S3:-}" = "1" ]; then
+  echo
+  echo "[SKIP] MEDIA / AWS S3 (SKIP_S3=1)"
+else
+  run_test \
+    "test-media-s3.sh" \
+    "MEDIA / AWS S3"
+fi
 
 run_test \
   "test-quizzes-ranking.sh" \
@@ -58,6 +63,10 @@ run_test \
 run_test \
   "test-admin-audit.sh" \
   "ADMIN / AUDIT"
+
+run_test \
+  "test-v1-api.sh" \
+  "V1 / PERFIL / CONTAS / RANKING / FEED"
 
 echo
 echo "========================================"

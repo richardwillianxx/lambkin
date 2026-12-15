@@ -1,8 +1,12 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { Request } from 'express';
 import type { AccessTokenPayload } from './auth.types';
 
 export const CurrentUser = createParamDecorator(
   (_data: unknown, context: ExecutionContext): AccessTokenPayload => {
-    return context.switchToHttp().getRequest().user;
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user: AccessTokenPayload }>();
+    return request.user;
   },
 );

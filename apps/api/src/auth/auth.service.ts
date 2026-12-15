@@ -1,7 +1,9 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
+import { AuditService } from '../admin-audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { authUserInclude, buildAuthUserResponse } from './auth-user';
 import { AccessTokenPayload } from './auth.types';
 import {
   generateRefreshToken,
@@ -15,6 +17,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly audit: AuditService,
   ) {}
 
   async login(dto: LoginDto) {
@@ -24,23 +27,38 @@ export class AuthService {
       where: {
         username,
       },
-      include: {
-        person: true,
-      },
+      include: authUserInclude,
     });
 
     if (!user || user.status !== 'A' || user.person.status !== 'A') {
+      await this.audit.log({
+        action: 'AUTH_LOGIN_FAILED',
+        entityType: 'user',
+        entityId: user?.id ?? null,
+        metadata: { reason: user ? 'inactive' : 'unknown_user' },
+      });
       throw new UnauthorizedException('Usuário ou senha inválidos.');
     }
 
     const passwordIsValid = await argon2.verify(user.password_hash, password);
 
     if (!passwordIsValid) {
+      await this.audit.log({
+        userId: user.id,
+        action: 'AUTH_LOGIN_FAILED',
+        entityType: 'user',
+        entityId: user.id,
+        metadata: { reason: 'invalid_password' },
+      });
       throw new UnauthorizedException('Usuário ou senha inválidos.');
     }
 
     if (!user.email_verified_at && !user.whatsapp_verified_at) {
-      throw new UnauthorizedException('Conta ainda não verificada.');
+      throw new UnauthorizedException({
+        statusCode: 401,
+        code: 'ACCOUNT_NOT_VERIFIED',
+        message: 'Conta ainda não verificada.',
+      });
     }
 
     const refreshToken = generateRefreshToken();
@@ -62,10 +80,17 @@ export class AuthService {
       isSystemAdmin: user.is_system_admin,
     });
 
+    await this.audit.log({
+      userId: user.id,
+      action: 'AUTH_LOGIN',
+      entityType: 'user',
+      entityId: user.id,
+    });
+
     return {
       accessToken,
       refreshToken,
-      user: this.buildUserResponse(user),
+      user: buildAuthUserResponse(user),
     };
   }
 
@@ -78,9 +103,7 @@ export class AuthService {
       },
       include: {
         users: {
-          include: {
-            person: true,
-          },
+          include: authUserInclude,
         },
       },
     });
@@ -126,19 +149,38 @@ export class AuthService {
     return {
       accessToken,
       refreshToken: newRefreshToken,
-      user: this.buildUserResponse(user),
+      user: buildAuthUserResponse(user),
     };
   }
 
-  async logout(sessionId: number) {
+  async logout(user: AccessTokenPayload) {
     await this.prisma.user_sessions.updateMany({
       where: {
-        id: sessionId,
+        id: user.sessionId,
         status: 'A',
       },
       data: {
         status: 'I',
       },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'AUTH_LOGOUT',
+      entityType: 'user',
+      entityId: user.sub,
+    });
+  }
+
+  /** Encerra todas as sessões ativas do usuário, exceto a informada. */
+  async revokeSessions(userId: number, exceptSessionId?: number) {
+    await this.prisma.user_sessions.updateMany({
+      where: {
+        user_id: userId,
+        status: 'A',
+        ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}),
+      },
+      data: { status: 'I' },
     });
   }
 
@@ -147,39 +189,17 @@ export class AuthService {
       where: {
         id: userId,
       },
-      include: {
-        person: true,
-      },
+      include: authUserInclude,
     });
 
     if (!user || user.status !== 'A' || user.person.status !== 'A') {
       throw new UnauthorizedException('Usuário não autenticado.');
     }
 
-    return this.buildUserResponse(user);
+    return buildAuthUserResponse(user);
   }
 
   private createAccessToken(payload: AccessTokenPayload) {
     return this.jwtService.signAsync(payload);
-  }
-
-  private buildUserResponse(user: {
-    id: number;
-    person_id: number;
-    username: string;
-    is_system_admin: boolean;
-    person: {
-      preferred_name: string;
-      role: string;
-    };
-  }) {
-    return {
-      id: user.id,
-      personId: user.person_id,
-      username: user.username,
-      isSystemAdmin: user.is_system_admin,
-      preferredName: user.person.preferred_name,
-      role: user.person.role,
-    };
   }
 }

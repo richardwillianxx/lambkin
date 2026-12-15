@@ -1,93 +1,171 @@
+import { CheckCircle2, KeyRound, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Edit3, KeyRound } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { InfoRow } from "@/components/shared/info-row";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { DetailSkeleton, QueryError } from "@/components/shared/query-states";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useMyProfile } from "@/features/profile/api";
+import { ImageAuthorizationCard } from "@/features/profile/components/image-authorization-card";
+import { FeedList } from "@/features/posts/components/feed-list";
+import {
+  formatDate,
+  formatPhone,
+  genderLabels,
+  roleLabels,
+} from "@/lib/format";
 
 export function ProfilePage() {
+  const profile = useMyProfile();
+
+  if (profile.isPending)
+    return (
+      <PageContainer>
+        <DetailSkeleton />
+      </PageContainer>
+    );
+  if (profile.isError)
+    return (
+      <PageContainer>
+        <QueryError error={profile.error} onRetry={() => profile.refetch()} />
+      </PageContainer>
+    );
+
+  const { person, account } = profile.data;
+  const address = [
+    [person.street, person.number].filter(Boolean).join(", "),
+    person.complement,
+    person.district,
+    [person.city, person.state].filter(Boolean).join(" - "),
+    person.zipCode,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <section className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-5">
-          <Avatar className="size-20">
-            <AvatarFallback className="bg-brand-400 text-2xl font-semibold text-white">
-              RW
-            </AvatarFallback>
-          </Avatar>
+    <PageContainer>
+      <PageHeader
+        title="Meu perfil"
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/profile/password">
+                <KeyRound className="size-4" />
+                Alterar senha
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link to="/profile/edit">
+                <Pencil className="size-4" />
+                Editar contatos
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-          <div>
-            <h1 className="text-2xl font-semibold">Richard Willian</h1>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              @richard · Congregação do Planalto
+      <Card className="mb-6 border-border/80 py-0 shadow-[var(--shadow-card)]">
+        <CardContent className="flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left">
+          <UserAvatar name={person.fullName} seed={account.id} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-semibold">{person.fullName}</h2>
+            <p className="text-sm text-muted-foreground">
+              @{account.username} · {person.congregation.name}
             </p>
-
-            <Badge variant="secondary" className="mt-2">
-              Membro
-            </Badge>
+            <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+              <StatusBadge tone="primary">
+                {roleLabels[person.role]}
+              </StatusBadge>
+              {account.isSystemAdmin && (
+                <StatusBadge tone="warning">Administrador</StatusBadge>
+              )}
+            </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div className="flex gap-2">
-          <Button asChild variant="outline" className="gap-2">
-            <Link to="/profile/edit">
-              <Edit3 className="size-4" />
-              Editar perfil
-            </Link>
-          </Button>
-
-          <Button asChild variant="outline" className="gap-2">
-            <Link to="/profile/password">
-              <KeyRound className="size-4" />
-              Alterar senha
-            </Link>
-          </Button>
-        </div>
-      </section>
-
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Metric value="12" label="Quizzes" />
-        <Metric value="860" label="Pontos" />
-        <Metric value="3" label="Recitativos" />
-        <Metric value="28" label="Publicações" />
-      </div>
-
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">Atividade recente</h2>
-
-        <Card className="mt-4 border-border/80 shadow-[var(--shadow-card)]">
-          <CardContent className="divide-y p-0">
-            <Activity
-              text="Concluiu o quiz Personagens Bíblicos"
-              date="2 dias"
-            />
-            <Activity text="Realizou recitativo João 3:16" date="5 dias" />
-            <Activity text="Publicou um novo momento" date="1 semana" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="border-border/80 shadow-[var(--shadow-card)]">
+          <CardHeader>
+            <CardTitle className="text-base">Dados pessoais</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Nome, nascimento e função são atualizados pela administração.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <dl className="divide-y divide-border">
+              <InfoRow
+                label="Como prefere ser chamado"
+                value={person.preferredName}
+              />
+              <InfoRow
+                label="Nascimento"
+                value={`${formatDate(person.birthDate)} (${person.age} anos)`}
+              />
+              <InfoRow label="Gênero" value={genderLabels[person.gender]} />
+            </dl>
           </CardContent>
         </Card>
-      </section>
-    </div>
-  );
-}
 
-function Metric({ value, label }: { value: string; label: string }) {
-  return (
-    <Card className="border-border/80 shadow-[var(--shadow-card)]">
-      <CardContent className="p-5 text-center">
-        <p className="text-2xl font-semibold">{value}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{label}</p>
-      </CardContent>
-    </Card>
-  );
-}
+        <Card className="border-border/80 shadow-[var(--shadow-card)]">
+          <CardHeader>
+            <CardTitle className="text-base">Contato</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="divide-y divide-border">
+              <InfoRow
+                label="E-mail"
+                value={
+                  person.email ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      {person.email}
+                      {account.emailVerifiedAt && (
+                        <CheckCircle2
+                          className="size-4 text-success"
+                          aria-label="verificado"
+                        />
+                      )}
+                    </span>
+                  ) : (
+                    "—"
+                  )
+                }
+              />
+              <InfoRow
+                label="WhatsApp"
+                value={
+                  person.whatsapp ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      {formatPhone(person.whatsapp)}
+                      {account.whatsappVerifiedAt && (
+                        <CheckCircle2
+                          className="size-4 text-success"
+                          aria-label="verificado"
+                        />
+                      )}
+                    </span>
+                  ) : (
+                    "—"
+                  )
+                }
+              />
+              <InfoRow label="Endereço" value={address || "—"} />
+            </dl>
+          </CardContent>
+        </Card>
 
-function Activity({ text, date }: { text: string; date: string }) {
-  return (
-    <div className="flex justify-between gap-5 px-5 py-4 text-sm">
-      <span>{text}</span>
-      <span className="shrink-0 text-muted-foreground">{date}</span>
-    </div>
+        <div className="lg:col-span-2">
+          <ImageAuthorizationCard profile={profile.data} />
+        </div>
+      </div>
+
+      <h2 className="mt-10 mb-4 text-lg font-semibold">Minhas publicações</h2>
+      <div className="max-w-2xl">
+        <FeedList authorUserId={account.id} />
+      </div>
+    </PageContainer>
   );
 }

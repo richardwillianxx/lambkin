@@ -26,6 +26,30 @@ import { QuizAttemptsService } from './quiz-attempts.service';
 import { QuizStructureService } from './quiz-structure.service';
 import { QuizzesService } from './quizzes.service';
 
+@Controller('ranking')
+@UseGuards(JwtAuthGuard)
+export class RankingController {
+  constructor(private readonly quizAttemptsService: QuizAttemptsService) {}
+
+  @Get()
+  getGeneralRanking(
+    @CurrentUser()
+    user: AccessTokenPayload,
+    @Query('congregationId')
+    congregationId?: string,
+    @Query('limit')
+    limit?: string,
+  ) {
+    const parsedLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+
+    return this.quizAttemptsService.getGeneralRanking(
+      user,
+      parseOptionalCongregationId(congregationId),
+      parsedLimit,
+    );
+  }
+}
+
 @Controller('quizzes')
 @UseGuards(JwtAuthGuard)
 export class QuizzesController {
@@ -61,6 +85,18 @@ export class QuizzesController {
     quizId: number,
   ) {
     return this.quizAttemptsService.getMyAttempts(user, quizId);
+  }
+
+  @Get(':id/attempts/:attemptId')
+  getAttemptDetail(
+    @CurrentUser()
+    user: AccessTokenPayload,
+    @Param('id', ParseIntPipe)
+    quizId: number,
+    @Param('attemptId', ParseIntPipe)
+    attemptId: number,
+  ) {
+    return this.quizAttemptsService.getAttemptDetail(user, quizId, attemptId);
   }
 
   @Get(':id/ranking')
@@ -151,18 +187,22 @@ export class QuizzesController {
   }
 
   private parseOptionalCongregationId(value?: string) {
-    if (value === undefined) {
-      return undefined;
-    }
-
-    const parsedValue = Number(value);
-
-    if (!Number.isInteger(parsedValue) || parsedValue < 1) {
-      throw new BadRequestException(
-        'congregationId deve ser um número inteiro positivo.',
-      );
-    }
-
-    return parsedValue;
+    return parseOptionalCongregationId(value);
   }
+}
+
+export function parseOptionalCongregationId(value?: string) {
+  if (value === undefined || value === '') {
+    return undefined;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isInteger(parsedValue) || parsedValue < 1) {
+    throw new BadRequestException(
+      'congregationId deve ser um número inteiro positivo.',
+    );
+  }
+
+  return parsedValue;
 }

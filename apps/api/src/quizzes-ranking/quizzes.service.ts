@@ -4,18 +4,67 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateQuizDto, UpdateQuizDto } from './dto/quiz.dto';
 
 @Injectable()
 export class QuizzesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /**
+   * Acrescenta à listagem: número de perguntas, pontuação máxima e o
+   * desempenho do usuário (tentativas e melhor resultado).
+   */
+  private async withStats<T extends { id: number; created_by_user_id: number }>(
+    user: AccessTokenPayload,
+    quizzes: T[],
+  ) {
+    const quizIds = quizzes.map((quiz) => quiz.id);
+
+    if (quizIds.length === 0) {
+      return [];
+    }
+
+    const [questionStats, attemptStats] = await Promise.all([
+      this.prisma.quiz_questions.groupBy({
+        by: ['quiz_id'],
+        where: { quiz_id: { in: quizIds }, status: 'A' },
+        _count: { _all: true },
+        _sum: { points: true },
+      }),
+      this.prisma.quiz_attempts.groupBy({
+        by: ['quiz_id'],
+        where: { quiz_id: { in: quizIds }, user_id: user.sub, status: 'A' },
+        _count: { _all: true },
+        _max: { score: true, correct_answers: true },
+      }),
+    ]);
+
+    return quizzes.map((quiz) => {
+      const questions = questionStats.find((item) => item.quiz_id === quiz.id);
+      const attempts = attemptStats.find((item) => item.quiz_id === quiz.id);
+
+      return {
+        ...quiz,
+        questionCount: questions?._count._all ?? 0,
+        totalPoints: questions?._sum.points ?? 0,
+        myAttemptsCount: attempts?._count._all ?? 0,
+        myBestScore: attempts?._max.score ?? null,
+        myBestCorrectAnswers: attempts?._max.correct_answers ?? null,
+        canManage: user.isSystemAdmin || quiz.created_by_user_id === user.sub,
+      };
+    });
+  }
 
   async create(user: AccessTokenPayload, dto: CreateQuizDto) {
     await this.ensureCanCreateQuiz(user);
 
-    return this.prisma.quizzes.create({
+    const quiz = await this.prisma.quizzes.create({
       data: {
         title: dto.title,
         description: dto.description ?? null,
@@ -25,11 +74,20 @@ export class QuizzesService {
         status: 'A',
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'QUIZ_CREATE',
+      entityType: 'quiz',
+      entityId: quiz.id,
+    });
+
+    return quiz;
   }
 
   async findAll(user: AccessTokenPayload) {
     if (user.isSystemAdmin) {
-      return this.prisma.quizzes.findMany({
+      const quizzes = await this.prisma.quizzes.findMany({
         where: {
           status: 'A',
         },
@@ -61,9 +119,11 @@ export class QuizzesService {
           created_at: 'desc',
         },
       });
+
+      return this.withStats(user, quizzes);
     }
 
-    return this.prisma.quizzes.findMany({
+    const quizzes = await this.prisma.quizzes.findMany({
       where: {
         status: 'A',
         OR: [
@@ -106,6 +166,8 @@ export class QuizzesService {
         created_at: 'desc',
       },
     });
+
+    return this.withStats(user, quizzes);
   }
 
   async findOne(user: AccessTokenPayload, quizId: number) {
@@ -114,7 +176,7 @@ export class QuizzesService {
     if (quiz.quiz_state === 'DRAFT') {
       await this.ensureCanManageQuiz(user, quiz.created_by_user_id);
 
-      return this.prisma.quizzes.findUnique({
+      const draft = await this.prisma.quizzes.findUnique({
         where: {
           id: quizId,
         },
@@ -157,9 +219,12 @@ export class QuizzesService {
           },
         },
       });
+
+      const [withStats] = await this.withStats(user, [draft!]);
+      return withStats;
     }
 
-    return this.prisma.quizzes.findUnique({
+    const published = await this.prisma.quizzes.findUnique({
       where: {
         id: quizId,
       },
@@ -201,6 +266,9 @@ export class QuizzesService {
         },
       },
     });
+
+    const [withStats] = await this.withStats(user, [published!]);
+    return withStats;
   }
 
   async update(user: AccessTokenPayload, quizId: number, dto: UpdateQuizDto) {
@@ -210,7 +278,7 @@ export class QuizzesService {
 
     this.ensureQuizIsDraft(quiz.quiz_state);
 
-    return this.prisma.quizzes.update({
+    const updated = await this.prisma.quizzes.update({
       where: {
         id: quizId,
       },
@@ -220,6 +288,16 @@ export class QuizzesService {
         max_attempts: dto.maxAttempts,
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'QUIZ_UPDATE',
+      entityType: 'quiz',
+      entityId: quizId,
+      metadata: { fields: Object.keys(dto) },
+    });
+
+    return updated;
   }
 
   async remove(user: AccessTokenPayload, quizId: number) {
@@ -236,6 +314,13 @@ export class QuizzesService {
       data: {
         status: 'I',
       },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'QUIZ_DELETE',
+      entityType: 'quiz',
+      entityId: quizId,
     });
 
     return {

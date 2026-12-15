@@ -3,7 +3,10 @@ export type ResolvedTheme = "light" | "dark";
 export type ExperienceMode = "STANDARD" | "CHILD";
 
 export const THEME_MODES: readonly ThemeMode[] = ["SYSTEM", "LIGHT", "DARK"];
-export const EXPERIENCE_MODES: readonly ExperienceMode[] = ["STANDARD", "CHILD"];
+export const EXPERIENCE_MODES: readonly ExperienceMode[] = [
+  "STANDARD",
+  "CHILD",
+];
 
 /** Idade a partir da qual o usuário pode sair do Modo Jovem. */
 export const CHILD_MODE_REQUIRED_UNDER_AGE = 14;

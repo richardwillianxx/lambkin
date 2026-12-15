@@ -6,54 +6,87 @@
 >
 > **Decisões posteriores ao baseline:** após esse levantamento foram definidas a arquitetura de Light/Dark Mode e o Modo Jovem/Child. A troca da identidade para verde chegou a ser decidida, mas foi **revertida em 10/12/2026**: o Lambkin mantém a identidade **azul** original (ver seção 0 e 7.22).
 >
-> **Atualização de 10/12/2026:** a fundação de aparência (tokens Light/Dark, `AppearanceProvider`, Modo Jovem e regra de 14 anos) foi implementada na branch `feature/appearance-modes`. Ver seção 0.
+> **Atualização de 10/12/2026:** aparência (Light/Dark, Modo Jovem) implementada e frontend integrado à API. O estado atual está na **seção 0**.
 >
 > **Antes de qualquer alteração:** executar `git status`, `git branch --show-current`, `git log --oneline --decorate -10` e `git diff --stat` para confirmar o estado real do repositório. O baseline registrava alterações locais no frontend e nas ilustrações.
 
 ---
 
-## 0. Atualização de 10/12/2026 — estado atual
+## 0. Estado atual (10/12/2026) — V1 integrada
 
-### Git
+> **Leia esta seção primeiro.** As seções 4 a 8 descrevem o levantamento de 01/10 e foram mantidas como histórico. Onde houver conflito, vale esta seção.
 
-- Projeto movido para `~/Documentos/lambkin`.
-- Na `feature/frontend` foram commitadas as alterações locais que existiam no baseline:
-  - `5c2bccc` — `feat: update lambkin illustrations and state screens` (11 PNGs, remoção dos `.webm` de login, telas de estado);
-  - `2449088` — `docs: add project context baseline` (`PROJECT_CONTEXT.md`, levantamento de 01/10).
-- Criada a branch `feature/appearance-modes` a partir da `feature/frontend`. A `feature/frontend` ainda não foi mergeada na `main`; o PR de aparência só fica limpo depois desse merge.
+### Resumo
 
-### Build e lint
+O frontend deixou de ser demonstração: **todas as telas usam a API real**, com sessão, rotas protegidas e permissões. Os mocks foram removidos. A API ganhou os endpoints que faltavam para a UI, auditoria automática, rate limit, envio de código por e-mail e script de primeiro admin.
 
-- `pnpm --filter web build` passa. Continua o aviso de bundle JS acima de 500 kB (~741 kB), sem erro.
-- Os erros antigos de lint em `button.tsx` e `badge.tsx` (item 8.30) foram resolvidos desligando `react-refresh/only-export-components` apenas em `src/components/ui/**` (código gerado pelo shadcn).
+### Verificação feita
 
-### Implementado na `feature/appearance-modes`
+- API: build, lint, testes unitários e e2e (health) passando.
+- Integração: `scripts/test-all.sh` com `SKIP_S3=1` → **360 verificações** passando em MySQL 8.0 (inclui a nova suíte `test-v1-api.sh`, com 88 verificações). A suíte de S3 não foi executada (sem acesso à AWS no ambiente de verificação).
+- Web: `tsc`, lint e build passando. Bundle principal caiu de ~741 kB para ~406 kB (code splitting por rota; aviso de 500 kB resolvido).
+- Teste ponta a ponta no navegador (Playwright): login, boas-vindas, feed, publicação, reação, quiz (criar → perguntas → publicar → responder → revisão), ranking, recitativo, cadastro de pessoa e conta, verificação de primeiro acesso, bloqueio de não-admin, sessão mantida após recarregar, celular em modo escuro.
+- **Não verificado:** upload real para o S3 pelo navegador (precisa do bucket com CORS) e envio real de e-mail.
 
-| Arquivo | O que faz |
+### Backend — o que mudou
+
+| Área | Mudança |
 |---|---|
-| `apps/web/src/styles/theme.css` | Tokens Light e Dark na identidade azul + tokens de forma por experiência (Standard/Child) |
-| `apps/web/src/index.css` | Variante `dark:` ligada a `data-theme="dark"`; nova variante `child:`; fonte base maior no Modo Jovem |
-| `apps/web/src/lib/appearance/appearance.ts` | Tipos, leitura/gravação no `localStorage`, resolução de tema, cálculo de idade e regra de 14 anos |
-| `apps/web/src/app/providers/appearance-context.ts` | Contexto React |
-| `apps/web/src/app/providers/appearance-provider.tsx` | Estado de tema/experiência, aplicação no `<html>`, acompanhamento do tema do sistema |
-| `apps/web/src/app/providers/use-appearance.ts` | Hook `useAppearance()` |
-| `apps/web/src/main.tsx` / `App.tsx` | Provider no topo; `Toaster` segue o tema |
-| `apps/web/index.html` | Script inline aplica tema antes do React (sem "flash"); `lang="pt-BR"`; título "Lambkin" |
-| `apps/web/src/app/layouts/components/user-menu.tsx` | Seção "Aparência" (Automático/Claro/Escuro) e opção "Modo Jovem" |
+| Primeiro acesso | `pnpm --filter api bootstrap:admin` cria congregação + System Admin (interativo ou via `BOOTSTRAP_*`). Recusa se já houver admin, salvo `--force`. |
+| Configuração | Validação do `.env` na subida; `.env.example` na raiz e em `apps/web`. |
+| Health | `GET /health` testa o banco. `GET /` retorna `{ name, status }`. |
+| `start:prod` | Corrigido para `node dist/src/main` (item 8.27). |
+| Sessão | `/auth/login`, `/auth/refresh` e `/auth/me` retornam `fullName`, `gender`, `birthDate` e `congregation`. Login de conta não verificada responde `code: "ACCOUNT_NOT_VERIFIED"`. |
+| Admin no token | O guard sobrescreve `isSystemAdmin` com o valor do banco a cada requisição (item 8.16 resolvido). |
+| Rate limit | `@nestjs/throttler`: 300/min geral; login, códigos, reset e troca de senha com `AUTH_RATE_LIMIT` (10/min em produção, 100/min fora). |
+| Códigos | `NotificationService`: e-mail via SMTP (`SMTP_*`). WhatsApp ainda sem provedor (ponto de extensão no mesmo serviço). |
+| Congregações | `GET/POST/PATCH /congregations` (escrita só admin; usuário comum vê só ativas). |
+| Perfil | `GET/PATCH /me` (contatos e endereço), `GET /me/dependents`, `POST /me/password` (mantém a sessão atual e encerra as outras). |
+| Pessoas | `GET /people` e `GET /people/:id` agora **só admin** (item 8.19). Filtros `search`, `congregationId`, `role`, `status`. `PATCH` aceita `status`; inativar encerra sessões. Detalhe traz responsáveis com nome, dependentes e autorização de imagem. |
+| Contas | `GET /users` (admin). `PATCH /people/:id/account` aceita `status` (inativar encerra sessões). Novos: `POST /people/:id/account/password` (admin redefine) e `POST /people/:id/account/verify` (confirmação manual). Admin não pode inativar nem rebaixar a si mesmo. |
+| Feed | `GET /posts?limit&before&authorUserId` (cursor; ainda retorna array). Cada post traz `reactionCounts`, `myReaction`, `canManage`, nome da congregação e `media.url` assinada (1 h). |
+| Mídia | URL de leitura válida por 1 h. Remoção marca o banco antes de apagar no S3 (item 8.20). |
+| Quizzes | Listagem/detalhe trazem `questionCount`, `totalPoints`, `myAttemptsCount`, `myBestScore`, `canManage`. Novo `GET /quizzes/:id/attempts/:attemptId` (revisão). Envio de tentativa trava a linha do usuário (`FOR UPDATE`, item 8.15). |
+| Ranking geral | `GET /ranking?congregationId&limit`: soma da melhor tentativa por quiz publicado, calculada em SQL (window function), com a posição do usuário em `me`. |
+| Auditoria | Eventos registrados automaticamente (lista em `apps/web/src/features/administration/audit-labels.ts`), com IP. Falha ao auditar não derruba a operação. Senhas e códigos nunca entram. |
+| Segurança | `argon2` atualizado para 0.45.2 (a 0.45.1 tinha bug de codificação de hash). Vínculos de responsável filtram `status = 'A'` (item 8.18). |
+| Testes | `scripts/test-v1-api.sh` (novo) e `test-people-users.sh` ajustado (usuário comum recebe 403 em `/people`). `test-all.sh` aceita `SKIP_S3=1`. |
 
-Detalhes:
+### Frontend — o que mudou
 
-- Chave do `localStorage`: `lambkin.appearance` (`{ themeMode, experienceMode }`). O script do `index.html` lê a mesma chave.
-- No DOM: `<html data-theme="light|dark" data-experience="standard|child">`.
-- `AppearanceProvider` recebe `userBirthDate` (`"YYYY-MM-DD"` ou `Date`). Com menos de 14 anos, o Modo Jovem trava ligado (`isChildModeLocked`). Como ainda não há sessão real, o prop não é passado e nada trava.
-- A preferência salva é a do usuário; a experiência forçada pela idade não sobrescreve o que está salvo.
-- Os nomes de token do shadcn (`primary`, `muted`, `card`, `brand-*`, `sidebar-*`...) foram mantidos para não quebrar as telas existentes. Tokens novos: `surface-subtle`, `text-secondary`, `text-muted`, `border-strong`, `primary-soft-hover`, `highlight`.
+- **Infraestrutura:** `lib/api/client.ts` (fetch com refresh automático e fila única de renovação; access token só em memória), TanStack Query (`lib/api/query-client.ts`), `AuthProvider` (`useAuth`, `useCurrentUser`), guards `RequireAuth` / `RequireGuest` / `RequireAdmin`, permissões em `lib/permissions`, formatação em `lib/format`, validação com React Hook Form + Zod.
+- **Rotas:** carregadas sob demanda; página de erro de rota (inclusive "nova versão disponível" após deploy).
+- **Shell:** sidebar com área de Administração só para admin; no celular, barra com Início, Publicações, Quiz, Ranking e **Mais** (Recitativos, Perfil, Administração, Aparência e Sair).
+- **Telas integradas:** login, verificação de primeiro acesso, recuperação de senha, boas-vindas (uma vez por navegador), feed, publicações (criar com fotos/vídeos, editar, excluir, reagir, publicar como congregação), quizzes (listas, gerenciar, editor de perguntas, jogar, conclusão, revisão, ranking do quiz), ranking geral, recitativos, perfil (contatos, senha, autorização de imagem própria e dos dependentes), administração (visão geral, pessoas, contas, congregações, autorizações, auditoria).
+- **Modo Jovem:** a regra dos 14 anos usa a data de nascimento da sessão. Botões e campos usam `--control-height` e ficam maiores no Modo Jovem.
+- **Correções:** componentes do shadcn importavam `cn` do pacote npm errado (`"cn"`); agora usam `@/lib/utils`. Cores fixas (`bg-white`, hex) trocadas por tokens para funcionar no escuro.
+- **Removidos:** `src/mocks`, Redux Toolkit e react-redux (não usados), telas que dependiam de modelos inexistentes (formulário de conta separado, "Top 5"/conquistas persistidas, CRUD de autorização pelo admin).
 
-### Ainda pendente nesta fase
+### Decisões de produto tomadas nesta etapa
 
-- Telas com cores fixas no código (gradiente do card de quiz do Feed, textos `text-white`, `bg-white`) não respondem ao Dark Mode. Corrigir durante a remodelagem de Shell e Feed.
-- Remodelar `ApplicationShell` e Feed (seções 5.3 e 5.4).
-- Validar visualmente Light, Dark e Modo Jovem.
+1. **Ranking:** o geral soma a melhor tentativa de cada quiz publicado; também existe ranking por quiz. Sem tabela de conquistas: a tela de conclusão comemora quando a pessoa gabarita.
+2. **Datas de quiz:** removidas da UI. Disponibilidade = estado (rascunho → disponível → encerrado).
+3. **Gabarito:** a revisão só mostra a resposta correta quando acabam as tentativas ou o quiz é encerrado.
+4. **Dados pessoais:** lista e detalhe de pessoas só para admin. Cada um vê e edita os próprios dados em `/me`; nome, nascimento e função só o admin altera.
+5. **Contas:** criadas pelo admin a partir da pessoa. Primeiro acesso exige confirmação por código; o admin pode confirmar manualmente enquanto não houver e-mail configurado.
+6. **Autorização de imagem:** dada pela própria pessoa (12+) ou pelo responsável, no perfil. O admin só consulta. Continua **sem bloqueio automático** de mídia (item 5.9: depende de marcar pessoas nas fotos, recurso futuro).
+7. **Recitativos:** nome de quem recita é texto livre (como a API já guardava). Admin escolhe a congregação; Auxiliar cadastra para a própria.
+8. **Publicar pela congregação:** opção no formulário para Admin, Ministério e Auxiliar.
+
+### Pendências conhecidas
+
+- Provedor de **WhatsApp** para códigos.
+- **CORS do bucket S3** liberando `PUT`/`GET` para a origem do app (necessário para o upload pelo navegador).
+- Marcar pessoas em mídias e aplicar a autorização de imagem automaticamente.
+- Paginação nas listas administrativas (hoje carregam tudo; adequado para centenas de registros).
+- Limpeza de uploads não confirmados no S3.
+- Dockerfiles/CI/deploy.
+- `FRONTEND-QA.md` descreve a fase de mocks e está desatualizado.
+
+### Onde adicionar funcionalidades
+
+- **API:** crie um módulo em `apps/api/src/<dominio>`, proteja com `JwtAuthGuard`, use `ensureSystemAdmin` (em `common/system-admin.ts`) para rotas de admin e chame `AuditService.log()` nas escritas.
+- **Web:** crie `features/<dominio>/api.ts` com os hooks do TanStack Query (siga o padrão de chaves dos outros módulos), as páginas em `features/<dominio>/pages` e registre a rota em `app/router/index.tsx` com `page(() => import(...), "Nome")`. Tipos das respostas ficam em `lib/api/types.ts`.
 
 ---
 

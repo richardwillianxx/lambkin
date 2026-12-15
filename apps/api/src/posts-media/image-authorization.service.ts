@@ -3,13 +3,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
+import { calculateAge, SELF_CONSENT_MIN_AGE } from '../common/age';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthorizeImageDto } from './dto/image-authorization.dto';
 
 @Injectable()
 export class ImageAuthorizationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async authorize(
     user: AccessTokenPayload,
@@ -26,29 +31,34 @@ export class ImageAuthorizationService {
       },
     });
 
-    if (existing) {
-      return this.prisma.image_authorizations.update({
-        where: {
-          id: existing.id,
-        },
-        data: {
-          authorized_by_person_id: user.personId,
-          terms_version: dto.termsVersion,
-          accepted_at: new Date(),
-          status: 'A',
-        },
-      });
-    }
+    const data = {
+      authorized_by_person_id: user.personId,
+      terms_version: dto.termsVersion,
+      accepted_at: new Date(),
+      status: 'A',
+    };
 
-    return this.prisma.image_authorizations.create({
-      data: {
-        person_id: personId,
-        authorized_by_person_id: user.personId,
-        terms_version: dto.termsVersion,
-        accepted_at: new Date(),
-        status: 'A',
+    const authorization = existing
+      ? await this.prisma.image_authorizations.update({
+          where: { id: existing.id },
+          data,
+        })
+      : await this.prisma.image_authorizations.create({
+          data: { ...data, person_id: personId },
+        });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'IMAGE_AUTHORIZATION_GRANT',
+      entityType: 'person',
+      entityId: personId,
+      metadata: {
+        termsVersion: dto.termsVersion,
+        byGuardian: user.personId !== personId,
       },
     });
+
+    return authorization;
   }
 
   async findOne(user: AccessTokenPayload, personId: number) {
@@ -95,6 +105,13 @@ export class ImageAuthorizationService {
       },
     });
 
+    await this.audit.log({
+      userId: user.sub,
+      action: 'IMAGE_AUTHORIZATION_REVOKE',
+      entityType: 'person',
+      entityId: personId,
+    });
+
     return {
       message: 'Autorização de imagem revogada.',
     };
@@ -119,9 +136,9 @@ export class ImageAuthorizationService {
     personId: number,
     birthDate: Date,
   ) {
-    const age = this.calculateAge(birthDate);
+    const age = calculateAge(birthDate);
 
-    if (age >= 12) {
+    if (age >= SELF_CONSENT_MIN_AGE) {
       if (user.personId !== personId) {
         throw new ForbiddenException(
           'Somente a própria pessoa pode autorizar o uso de sua imagem.',
@@ -135,6 +152,7 @@ export class ImageAuthorizationService {
       where: {
         child_person_id: personId,
         guardian_person_id: user.personId,
+        status: 'A',
       },
     });
 
@@ -158,13 +176,14 @@ export class ImageAuthorizationService {
       return;
     }
 
-    const age = this.calculateAge(birthDate);
+    const age = calculateAge(birthDate);
 
-    if (age < 12) {
+    if (age < SELF_CONSENT_MIN_AGE) {
       const guardian = await this.prisma.person_guardians.findFirst({
         where: {
           child_person_id: personId,
           guardian_person_id: user.personId,
+          status: 'A',
         },
       });
 
@@ -176,22 +195,5 @@ export class ImageAuthorizationService {
     throw new ForbiddenException(
       'Usuário sem permissão para consultar esta autorização.',
     );
-  }
-
-  private calculateAge(birthDate: Date): number {
-    const today = new Date();
-
-    let age = today.getFullYear() - birthDate.getFullYear();
-
-    const monthDifference = today.getMonth() - birthDate.getMonth();
-
-    if (
-      monthDifference < 0 ||
-      (monthDifference === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      age--;
-    }
-
-    return age;
   }
 }

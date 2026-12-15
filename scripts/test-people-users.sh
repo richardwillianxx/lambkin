@@ -335,8 +335,8 @@ STATUS=$(curl -sS \
   "$API/people" \
   -H "Authorization: Bearer $USER_TOKEN")
 
-check_status 200 "$STATUS" \
-  "4. Usuário autenticado consegue consultar pessoas"
+check_status 403 "$STATUS" \
+  "4. Usuário comum não consegue listar pessoas (dados pessoais)"
 
 STATUS=$(curl -sS \
   -o "$BODY" \

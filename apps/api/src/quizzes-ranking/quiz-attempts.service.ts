@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitQuizAttemptDto } from './dto/attempt.dto';
@@ -14,6 +16,7 @@ export class QuizAttemptsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly quizzesService: QuizzesService,
+    private readonly audit: AuditService,
   ) {}
 
   async submitAttempt(
@@ -163,7 +166,11 @@ export class QuizAttemptsService {
       (answer) => answer.isCorrect,
     ).length;
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
+      // Trava a linha do usuário: submissões simultâneas do mesmo usuário
+      // ficam em fila e a contagem de tentativas não é burlada.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.sub} FOR UPDATE`;
+
       const attemptsUsed = await tx.quiz_attempts.count({
         where: {
           quiz_id: quizId,
@@ -208,9 +215,213 @@ export class QuizAttemptsService {
         score,
         correctAnswers,
         totalQuestions: questions.length,
+        totalPoints: questions.reduce((total, q) => total + q.points, 0),
+        attemptsRemaining: quiz.max_attempts - (attemptsUsed + 1),
         createdAt: attempt.created_at,
       };
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'QUIZ_ATTEMPT_SUBMIT',
+      entityType: 'quiz',
+      entityId: quizId,
+      metadata: { attemptId: result.id, score: result.score },
+    });
+
+    return result;
+  }
+
+  /**
+   * Revisão de uma tentativa. A alternativa correta só é revelada quando o
+   * usuário não pode mais tentar (sem tentativas restantes ou quiz encerrado),
+   * para não entregar o gabarito antes da próxima tentativa.
+   */
+  async getAttemptDetail(
+    user: AccessTokenPayload,
+    quizId: number,
+    attemptId: number,
+  ) {
+    const attempt = await this.prisma.quiz_attempts.findFirst({
+      where: { id: attemptId, quiz_id: quizId, status: 'A' },
+      include: {
+        quizzes: true,
+        quiz_answers: {
+          where: { status: 'A' },
+          include: {
+            quiz_questions: {
+              include: {
+                quiz_options: { orderBy: { position: 'asc' } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!attempt) {
+      throw new NotFoundException('Tentativa não encontrada.');
+    }
+
+    const isOwner = attempt.user_id === user.sub;
+    const isManager =
+      user.isSystemAdmin || attempt.quizzes.created_by_user_id === user.sub;
+
+    if (!isOwner && !isManager) {
+      throw new ForbiddenException(
+        'Usuário sem permissão para consultar esta tentativa.',
+      );
+    }
+
+    const attemptsUsed = await this.prisma.quiz_attempts.count({
+      where: { quiz_id: quizId, user_id: attempt.user_id, status: 'A' },
+    });
+
+    const revealCorrect =
+      isManager ||
+      attempt.quizzes.quiz_state === 'CLOSED' ||
+      attemptsUsed >= attempt.quizzes.max_attempts;
+
+    const answers = attempt.quiz_answers
+      .sort((a, b) => a.quiz_questions.position - b.quiz_questions.position)
+      .map((answer) => {
+        const question = answer.quiz_questions;
+        const correct = question.quiz_options.find(
+          (option) => option.is_correct,
+        );
+
+        return {
+          questionId: question.id,
+          questionText: question.question_text,
+          position: question.position,
+          points: question.points,
+          pointsAwarded: answer.points_awarded,
+          isCorrect: answer.is_correct,
+          selectedOptionId: answer.selected_option_id,
+          correctOptionId: revealCorrect ? (correct?.id ?? null) : null,
+          options: question.quiz_options.map((option) => ({
+            id: option.id,
+            optionText: option.option_text,
+            position: option.position,
+          })),
+        };
+      });
+
+    return {
+      id: attempt.id,
+      quizId,
+      quizTitle: attempt.quizzes.title,
+      quizState: attempt.quizzes.quiz_state,
+      score: attempt.score,
+      correctAnswers: attempt.correct_answers,
+      totalQuestions: attempt.total_questions,
+      totalPoints: answers.reduce((total, answer) => total + answer.points, 0),
+      createdAt: attempt.created_at,
+      attemptsUsed,
+      maxAttempts: attempt.quizzes.max_attempts,
+      correctAnswersRevealed: revealCorrect,
+      answers,
+    };
+  }
+
+  /**
+   * Ranking geral: soma da melhor tentativa de cada usuário em cada quiz
+   * publicado (ativo ou encerrado). Desempate: acertos, número de quizzes,
+   * data da primeira melhor tentativa e id do usuário.
+   */
+  async getGeneralRanking(
+    user: AccessTokenPayload,
+    congregationId?: number,
+    limit = 50,
+  ) {
+    const congregationFilter =
+      congregationId !== undefined
+        ? Prisma.sql`AND qa.congregation_id = ${congregationId}`
+        : Prisma.empty;
+
+    const rows = await this.prisma.$queryRaw<
+      {
+        user_id: number;
+        total_score: bigint | number;
+        total_correct: bigint | number;
+        quizzes_count: bigint | number;
+        first_at: Date;
+      }[]
+    >`
+      WITH best AS (
+        SELECT
+          qa.user_id,
+          qa.score,
+          qa.correct_answers,
+          qa.created_at,
+          ROW_NUMBER() OVER (
+            PARTITION BY qa.user_id, qa.quiz_id
+            ORDER BY qa.score DESC, qa.correct_answers DESC, qa.created_at ASC, qa.id ASC
+          ) AS rn
+        FROM quiz_attempts qa
+        INNER JOIN quizzes q ON q.id = qa.quiz_id
+        WHERE qa.status = 'A'
+          AND q.status = 'A'
+          AND q.quiz_state IN ('ACTIVE', 'CLOSED')
+          ${congregationFilter}
+      )
+      SELECT
+        user_id,
+        SUM(score) AS total_score,
+        SUM(correct_answers) AS total_correct,
+        COUNT(*) AS quizzes_count,
+        MIN(created_at) AS first_at
+      FROM best
+      WHERE rn = 1
+      GROUP BY user_id
+      ORDER BY total_score DESC, total_correct DESC, quizzes_count DESC, first_at ASC, user_id ASC
+    `;
+
+    const ranked = rows.map((row, index) => ({
+      position: index + 1,
+      userId: Number(row.user_id),
+      totalScore: Number(row.total_score),
+      totalCorrectAnswers: Number(row.total_correct),
+      quizzesCount: Number(row.quizzes_count),
+    }));
+
+    const top = ranked.slice(0, limit);
+    const me = ranked.find((entry) => entry.userId === user.sub) ?? null;
+
+    const userIds = [
+      ...new Set([
+        ...top.map((entry) => entry.userId),
+        ...(me ? [me.userId] : []),
+      ]),
+    ];
+
+    const users = await this.prisma.users.findMany({
+      where: { id: { in: userIds } },
+      select: {
+        id: true,
+        username: true,
+        person: {
+          select: {
+            id: true,
+            full_name: true,
+            preferred_name: true,
+            congregations: { select: { id: true, name: true } },
+          },
+        },
+      },
+    });
+
+    const withUser = <T extends { userId: number }>(entry: T) => ({
+      ...entry,
+      user: users.find((item) => item.id === entry.userId) ?? null,
+    });
+
+    return {
+      congregationId: congregationId ?? null,
+      totalParticipants: ranked.length,
+      items: top.map(withUser),
+      me: me ? withUser(me) : null,
+    };
   }
 
   async getMyAttempts(user: AccessTokenPayload, quizId: number) {

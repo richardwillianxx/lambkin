@@ -63,13 +63,13 @@ export function LoginHeroCarousel() {
     <section className="relative hidden min-h-screen p-4 lg:block">
       <div className="relative flex h-full min-h-[calc(100vh-2rem)] overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-50 via-brand-200 to-brand-300">
         {/* Formas orgânicas inspiradas em lã/nuvens */}
-        <div className="pointer-events-none absolute -left-24 -top-28 size-80 rounded-full bg-white/35" />
-        <div className="pointer-events-none absolute left-28 -top-20 size-56 rounded-full bg-white/20" />
+        <div className="pointer-events-none absolute -left-24 -top-28 size-80 rounded-full bg-surface/35" />
+        <div className="pointer-events-none absolute left-28 -top-20 size-56 rounded-full bg-surface/20" />
 
-        <div className="pointer-events-none absolute -right-24 top-44 size-72 rounded-full bg-white/25" />
+        <div className="pointer-events-none absolute -right-24 top-44 size-72 rounded-full bg-surface/25" />
 
-        <div className="pointer-events-none absolute -bottom-36 -left-24 size-96 rounded-full bg-white/25" />
-        <div className="pointer-events-none absolute -bottom-28 right-4 size-72 rounded-full bg-white/20" />
+        <div className="pointer-events-none absolute -bottom-36 -left-24 size-96 rounded-full bg-surface/25" />
+        <div className="pointer-events-none absolute -bottom-28 right-4 size-72 rounded-full bg-surface/20" />
 
         <div className="absolute right-10 top-8 z-20 hidden items-center gap-2 text-xs font-medium text-primary/65 xl:flex">
           <span>Conexão</span>
@@ -123,8 +123,8 @@ export function LoginHeroCarousel() {
                 className="relative z-10 h-full max-h-[340px] w-full max-w-[410px] object-contain"
               />
 
-              <Sparkles className="absolute left-[17%] top-[30%] size-5 text-white/70" />
-              <Heart className="absolute right-[17%] top-[43%] size-5 fill-white/25 text-white/60" />
+              <Sparkles className="absolute left-[17%] top-[30%] size-5 text-primary/40" />
+              <Heart className="absolute right-[17%] top-[43%] size-5 fill-primary/10 text-primary/40" />
             </div>
 
             <div className="max-w-xl text-center">
@@ -132,13 +132,13 @@ export function LoginHeroCarousel() {
                 {slide.eyebrow}
               </p>
 
-              <h2 className="text-3xl font-semibold leading-[1.08] tracking-tight text-[#203653] xl:text-4xl">
+              <h2 className="text-3xl font-semibold leading-[1.08] tracking-tight text-foreground xl:text-4xl">
                 {slide.title}
                 <br />
                 <span className="text-primary">{slide.highlight}</span>
               </h2>
 
-              <p className="mx-auto mt-5 max-w-md text-[15px] leading-6 text-[#526a89]">
+              <p className="mx-auto mt-5 max-w-md text-[15px] leading-6 text-muted-foreground">
                 {slide.description}
               </p>
             </div>
@@ -163,7 +163,7 @@ export function LoginHeroCarousel() {
               className={`rounded-full transition-all duration-300 ${
                 index === currentSlide
                   ? "size-2.5 bg-primary"
-                  : "size-2 bg-white/60 hover:bg-white"
+                  : "size-2 bg-surface/60 hover:bg-surface"
               }`}
             />
           ))}
@@ -174,7 +174,7 @@ export function LoginHeroCarousel() {
             type="button"
             onClick={previousSlide}
             aria-label="Slide anterior"
-            className="flex size-10 items-center justify-center rounded-full bg-white/45 text-primary backdrop-blur-sm transition-all duration-200 hover:bg-white/75"
+            className="flex size-10 items-center justify-center rounded-full bg-surface/45 text-primary backdrop-blur-sm transition-all duration-200 hover:bg-surface/75"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -183,7 +183,7 @@ export function LoginHeroCarousel() {
             type="button"
             onClick={nextSlide}
             aria-label="Próximo slide"
-            className="flex size-10 items-center justify-center rounded-full bg-white/65 text-primary backdrop-blur-sm transition-all duration-200 hover:bg-white"
+            className="flex size-10 items-center justify-center rounded-full bg-surface/65 text-primary backdrop-blur-sm transition-all duration-200 hover:bg-surface"
           >
             <ChevronRight className="size-5" />
           </button>

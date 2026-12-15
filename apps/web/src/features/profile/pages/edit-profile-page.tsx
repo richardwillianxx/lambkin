@@ -1,55 +1,207 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Save } from "lucide-react";
-import { Link } from "react-router-dom";
+import { z } from "zod";
 
 import { FormField } from "@/components/shared/form-field";
 import { FormSection } from "@/components/shared/form-section";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { DetailSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useMyProfile, useUpdateMyProfile } from "@/features/profile/api";
+import { contactSchema, digitsOnly, emptyToNull } from "@/lib/validation";
+
+const schema = contactSchema;
+type FormInput = z.input<typeof schema>;
+type FormValues = z.output<typeof schema>;
 
 export function EditProfilePage() {
+  const navigate = useNavigate();
+  const profile = useMyProfile();
+  const update = useUpdateMyProfile();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isDirty },
+  } = useForm<FormInput, unknown, FormValues>({
+    resolver: zodResolver(schema),
+  });
+
+  useEffect(() => {
+    const person = profile.data?.person;
+    if (!person) return;
+    reset({
+      email: person.email ?? "",
+      whatsapp: person.whatsapp ?? "",
+      street: person.street ?? "",
+      number: person.number ?? "",
+      complement: person.complement ?? "",
+      district: person.district ?? "",
+      city: person.city ?? "",
+      state: person.state ?? "",
+      zipCode: person.zipCode ?? "",
+    });
+  }, [profile.data, reset]);
+
+  if (profile.isPending)
+    return (
+      <PageContainer size="narrow">
+        <DetailSkeleton />
+      </PageContainer>
+    );
+  if (profile.isError)
+    return (
+      <PageContainer size="narrow">
+        <QueryError error={profile.error} />
+      </PageContainer>
+    );
+
+  const onSubmit = handleSubmit((values) =>
+    update.mutate(
+      {
+        email: emptyToNull(values.email),
+        whatsapp: emptyToNull(digitsOnly(values.whatsapp)),
+        street: emptyToNull(values.street),
+        number: emptyToNull(values.number),
+        complement: emptyToNull(values.complement),
+        district: emptyToNull(values.district),
+        city: emptyToNull(values.city),
+        state: emptyToNull(values.state?.toUpperCase()),
+        zipCode: emptyToNull(digitsOnly(values.zipCode)),
+      },
+      {
+        onSuccess: () => {
+          toast.success("Perfil atualizado.");
+          navigate("/profile");
+        },
+      },
+    ),
+  );
+
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <Button
-        asChild
-        variant="ghost"
-        className="-ml-3 mb-4 gap-2 text-muted-foreground"
-      >
-        <Link to="/profile">
-          <ArrowLeft className="size-4" />
-          Voltar
-        </Link>
-      </Button>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/profile"
+        title="Editar contatos"
+        description="Mantenha pelo menos um e-mail ou WhatsApp para conseguir recuperar sua senha."
+      />
 
-      <h1 className="text-3xl font-semibold">Editar perfil</h1>
-
-      <div className="mt-8 space-y-5">
-        <FormSection title="Seus dados">
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
+        <FormSection title="Contato">
           <div className="grid gap-5 sm:grid-cols-2">
-            <FormField label="Nome preferido">
-              <Input defaultValue="Richard" />
+            <FormField
+              label="E-mail"
+              htmlFor="email"
+              error={errors.email?.message}
+            >
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                {...register("email")}
+              />
             </FormField>
-
-            <FormField label="E-mail">
-              <Input type="email" defaultValue="richard@exemplo.com" />
-            </FormField>
-
-            <FormField label="WhatsApp">
-              <Input defaultValue="(11) 99999-9999" />
+            <FormField
+              label="WhatsApp"
+              htmlFor="whatsapp"
+              hint="DDD + número"
+              error={errors.whatsapp?.message}
+            >
+              <Input
+                id="whatsapp"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="11999999999"
+                {...register("whatsapp")}
+              />
             </FormField>
           </div>
         </FormSection>
 
-        <div className="flex justify-end">
+        <FormSection title="Endereço" description="Opcional.">
+          <div className="grid gap-5 sm:grid-cols-6">
+            <FormField
+              label="CEP"
+              htmlFor="zipCode"
+              className="sm:col-span-2"
+              error={errors.zipCode?.message}
+            >
+              <Input
+                id="zipCode"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                {...register("zipCode")}
+              />
+            </FormField>
+            <FormField label="Rua" htmlFor="street" className="sm:col-span-4">
+              <Input
+                id="street"
+                autoComplete="address-line1"
+                {...register("street")}
+              />
+            </FormField>
+            <FormField
+              label="Número"
+              htmlFor="number"
+              className="sm:col-span-2"
+            >
+              <Input id="number" {...register("number")} />
+            </FormField>
+            <FormField
+              label="Complemento"
+              htmlFor="complement"
+              className="sm:col-span-4"
+            >
+              <Input id="complement" {...register("complement")} />
+            </FormField>
+            <FormField
+              label="Bairro"
+              htmlFor="district"
+              className="sm:col-span-3"
+            >
+              <Input id="district" {...register("district")} />
+            </FormField>
+            <FormField label="Cidade" htmlFor="city" className="sm:col-span-2">
+              <Input
+                id="city"
+                autoComplete="address-level2"
+                {...register("city")}
+              />
+            </FormField>
+            <FormField label="UF" htmlFor="state" error={errors.state?.message}>
+              <Input
+                id="state"
+                maxLength={2}
+                className="uppercase"
+                {...register("state")}
+              />
+            </FormField>
+          </div>
+        </FormSection>
+
+        <div className="flex justify-end gap-3">
           <Button
-            onClick={() => toast.success("Alterações salvas (simulação).")}
-            className="gap-2"
+            type="button"
+            variant="outline"
+            onClick={() => navigate("/profile")}
           >
-            <Save className="size-4" />
-            Salvar alterações
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={!isDirty || update.isPending}>
+            {update.isPending && (
+              <LoaderCircle className="size-4 animate-spin" />
+            )}
+            Salvar
           </Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </PageContainer>
   );
 }

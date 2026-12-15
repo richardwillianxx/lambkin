@@ -2,6 +2,11 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'crypto';
+import { AuditService } from '../admin-audit/audit.service';
+import {
+  type CodePurpose,
+  NotificationService,
+} from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VerificationChannel } from './auth.types';
 import { generateAuthCode, hashAuthCode } from './auth.utils';
@@ -18,6 +23,8 @@ export class AuthCodeService {
   constructor(
     private readonly prisma: PrismaService,
     configService: ConfigService,
+    private readonly notifications: NotificationService,
+    private readonly audit: AuditService,
   ) {
     this.codeSecret = configService.getOrThrow<string>('AUTH_CODE_SECRET');
   }
@@ -45,6 +52,8 @@ export class AuthCodeService {
         : 'WHATSAPP_VERIFICATION';
 
     const code = await this.createCode(user.id, type);
+
+    await this.deliverCode(user, dto.channel, code, 'VERIFICATION');
 
     return this.codeResponse('Código de verificação gerado.', code);
   }
@@ -89,6 +98,14 @@ export class AuthCodeService {
       }),
     ]);
 
+    await this.audit.log({
+      userId: user.id,
+      action: 'AUTH_ACCOUNT_VERIFIED',
+      entityType: 'user',
+      entityId: user.id,
+      metadata: { channel: dto.channel },
+    });
+
     return {
       message: 'Conta verificada com sucesso.',
     };
@@ -107,6 +124,8 @@ export class AuthCodeService {
     }
 
     const code = await this.createCode(user.id, 'PASSWORD_RESET');
+
+    await this.deliverCode(user, dto.channel, code, 'PASSWORD_RESET');
 
     return this.codeResponse('Código de recuperação gerado.', code);
   }
@@ -155,6 +174,13 @@ export class AuthCodeService {
       }),
     ]);
 
+    await this.audit.log({
+      userId: user.id,
+      action: 'AUTH_PASSWORD_RESET',
+      entityType: 'user',
+      entityId: user.id,
+    });
+
     return {
       message: 'Senha alterada com sucesso.',
     };
@@ -187,6 +213,31 @@ export class AuthCodeService {
     }
 
     return Boolean(contactPerson.whatsapp);
+  }
+
+  private async deliverCode(
+    user: NonNullable<Awaited<ReturnType<AuthCodeService['findUser']>>>,
+    channel: VerificationChannel,
+    code: string,
+    purpose: CodePurpose,
+  ) {
+    const contactPerson = user.verificationPerson ?? user.person;
+    const to =
+      channel === VerificationChannel.EMAIL
+        ? contactPerson.email
+        : contactPerson.whatsapp;
+
+    if (!to) {
+      return;
+    }
+
+    await this.notifications.sendCode({
+      channel,
+      to,
+      code,
+      purpose,
+      recipientName: contactPerson.preferred_name,
+    });
   }
 
   private async createCode(

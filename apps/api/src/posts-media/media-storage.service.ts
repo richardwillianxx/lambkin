@@ -9,6 +9,12 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
 
+/** Validade das URLs de leitura (1 h): o feed não precisa renovar a cada 5 min. */
+export const ACCESS_URL_TTL_SECONDS = 3600;
+
+/** Validade das URLs de upload. */
+export const UPLOAD_URL_TTL_SECONDS = 300;
+
 @Injectable()
 export class MediaStorageService {
   private readonly client: S3Client;
@@ -55,10 +61,11 @@ export class MediaStorageService {
     });
 
     return getSignedUrl(this.client, command, {
-      expiresIn: 300,
+      expiresIn: UPLOAD_URL_TTL_SECONDS,
     });
   }
 
+  /** URL de leitura temporária. Nunca persistir: guarde storage_key/ID. */
   async createAccessUrl(storageKey: string) {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
@@ -66,7 +73,7 @@ export class MediaStorageService {
     });
 
     return getSignedUrl(this.client, command, {
-      expiresIn: 300,
+      expiresIn: ACCESS_URL_TTL_SECONDS,
     });
   }
 

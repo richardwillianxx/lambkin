@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuizState, UpdateQuizStateDto } from './dto/quiz.dto';
@@ -10,6 +11,7 @@ export class QuizStructureService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly quizzesService: QuizzesService,
+    private readonly audit: AuditService,
   ) {}
 
   async updateStructure(
@@ -103,6 +105,14 @@ export class QuizStructureService {
       }
     });
 
+    await this.audit.log({
+      userId: user.sub,
+      action: 'QUIZ_STRUCTURE_UPDATE',
+      entityType: 'quiz',
+      entityId: quizId,
+      metadata: { questions: dto.questions.length },
+    });
+
     return this.quizzesService.findOne(user, quizId);
   }
 
@@ -121,28 +131,36 @@ export class QuizStructureService {
     if (quiz.quiz_state === 'DRAFT' && dto.quizState === QuizState.ACTIVE) {
       await this.ensureStoredStructureIsValid(quizId);
 
-      return this.prisma.quizzes.update({
-        where: {
-          id: quizId,
-        },
-        data: {
-          quiz_state: 'ACTIVE',
-        },
-      });
+      return this.changeState(user, quizId, quiz.quiz_state, 'ACTIVE');
     }
 
     if (quiz.quiz_state === 'ACTIVE' && dto.quizState === QuizState.CLOSED) {
-      return this.prisma.quizzes.update({
-        where: {
-          id: quizId,
-        },
-        data: {
-          quiz_state: 'CLOSED',
-        },
-      });
+      return this.changeState(user, quizId, quiz.quiz_state, 'CLOSED');
     }
 
     throw new BadRequestException('Transição de estado do quiz inválida.');
+  }
+
+  private async changeState(
+    user: AccessTokenPayload,
+    quizId: number,
+    from: string,
+    to: 'ACTIVE' | 'CLOSED',
+  ) {
+    const updated = await this.prisma.quizzes.update({
+      where: { id: quizId },
+      data: { quiz_state: to },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'QUIZ_STATE_CHANGE',
+      entityType: 'quiz',
+      entityId: quizId,
+      metadata: { from, to },
+    });
+
+    return updated;
   }
 
   private ensureValidStructure(dto: UpdateQuizStructureDto) {

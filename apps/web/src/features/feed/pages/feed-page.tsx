@@ -1,238 +1,246 @@
-import { useState } from "react";
+import { BookOpen, ChevronRight, ImagePlus, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
-import { mockQuizzes, mockRecitatives } from "@/mocks/visual-flows";
-import { mockPosts } from "@/mocks/posts";
-import {
-  BookOpen,
-  ChevronRight,
-  Heart,
-  Image as ImageIcon,
-  Trophy,
-} from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useCurrentUser } from "@/app/providers/use-auth";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FeedList } from "@/features/posts/components/feed-list";
+import { useQuizzes } from "@/features/quizzes/api";
+import { useGeneralRanking } from "@/features/ranking/api";
+import { useRecitatives } from "@/features/recitatives/api";
+import {
+  bibleReference,
+  formatDateLong,
+  pluralize,
+  todayDateOnly,
+} from "@/lib/format";
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
 
 export function FeedPage() {
-  const [reacted, setReacted] = useState(false);
+  const user = useCurrentUser();
+
   return (
-    <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 py-7 sm:px-6 lg:grid-cols-[minmax(0,720px)_280px] lg:px-8 lg:py-10">
+    <div className="mx-auto grid w-full max-w-[1120px] gap-8 px-4 py-7 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-8 lg:py-10">
       <section className="min-w-0">
-        <header className="mb-7">
+        <header className="mb-6">
           <p className="text-sm font-medium text-primary">
-            Congregação do Planalto
+            {user.congregation.name}
           </p>
-
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Olá, Richard
+            {greeting()}, {user.preferredName}
           </h1>
-
           <p className="mt-1 text-sm text-muted-foreground">
-            Veja o que está acontecendo na sua congregação.
+            Veja o que está acontecendo na sua comunidade.
           </p>
         </header>
 
-        <Card className="mb-6 overflow-hidden border-0 bg-gradient-to-r from-primary to-brand-400 text-white shadow-[var(--shadow-card)]">
-          <CardContent className="flex items-center justify-between gap-6 p-5">
-            <div>
-              <Badge className="mb-3 border-0 bg-white/15 text-white">
-                Quiz da semana
-              </Badge>
-
-              <h2 className="text-lg font-semibold">Conhecimentos Bíblicos</h2>
-
-              <p className="mt-1 text-sm text-white/70">
-                10 perguntas · disponível agora
-              </p>
-            </div>
-
-            <Button
-              asChild
-              variant="secondary"
-              className="shrink-0 bg-white text-primary hover:bg-white/90"
-            >
-              <Link to={`/quizzes/${mockQuizzes[0].id}/play`}>Participar</Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-5">
-          <Card className="overflow-hidden border-border/80 shadow-[var(--shadow-card)]">
-            <CardContent className="p-0">
-              <div className="flex items-center gap-3 p-5 pb-4">
-                <Avatar>
-                  <AvatarFallback className="bg-primary-soft font-semibold text-primary">
-                    CP
-                  </AvatarFallback>
-                </Avatar>
-
-                <div>
-                  <p className="text-sm font-semibold">
-                    Congregação do Planalto
-                  </p>
-                  <p className="text-xs text-muted-foreground">Hoje, 18:40</p>
-                </div>
-              </div>
-
-              <p className="px-5 pb-4 text-[15px] leading-6">
-                Alguns registros do nosso encontro deste final de semana.
-              </p>
-
-              <div className="mx-5 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 via-brand-100 to-brand-200">
-                <ImageIcon className="size-10 text-primary/25" />
-              </div>
-
-              <div className="flex items-center gap-5 px-5 py-4 text-sm text-muted-foreground">
-                <button
-                  type="button"
-                  aria-pressed={reacted}
-                  onClick={() => setReacted(!reacted)}
-                  className="flex items-center gap-2 transition-colors hover:text-primary"
-                >
-                  <Heart
-                    className={`size-[18px] ${reacted ? "fill-primary text-primary" : ""}`}
-                  />
-                  {24 + Number(reacted)} reações
-                </button>
-                <Link
-                  to={`/posts/${mockPosts[0].id}`}
-                  className="text-primary hover:underline"
-                >
-                  Ver publicação
-                </Link>
-              </div>
+        <Link to="/posts/new" className="mb-5 block">
+          <Card className="border-border/80 py-0 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)]">
+            <CardContent className="flex items-center gap-3 p-4">
+              <UserAvatar name={user.fullName} seed={user.id} />
+              <span className="flex-1 rounded-full bg-muted px-4 py-2.5 text-sm text-muted-foreground">
+                Compartilhe um momento...
+              </span>
+              <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <ImagePlus className="size-[18px]" />
+              </span>
             </CardContent>
           </Card>
+        </Link>
 
-          <Card className="border-border/80 shadow-[var(--shadow-card)]">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarFallback className="bg-brand-400 font-semibold text-white">
-                    GA
-                  </AvatarFallback>
-                </Avatar>
+        <QuizHighlight />
 
-                <div>
-                  <p className="text-sm font-semibold">Gabriel Alves</p>
-                  <p className="text-xs text-muted-foreground">Ontem, 09:12</p>
-                </div>
-              </div>
-
-              <p className="mt-4 text-[15px] leading-6">
-                Muito grato pela recitação deste domingo. Foi edificante para
-                todos nós.
-              </p>
-              <Link
-                to={`/posts/${mockPosts[1].id}`}
-                className="mt-4 inline-block text-sm text-primary hover:underline"
-              >
-                Ver publicação
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
+        <FeedList />
       </section>
 
-      <aside>
+      <aside className="hidden lg:block">
         <div className="sticky top-8 space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Esta semana
+          <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Na sua comunidade
           </p>
-
-          <ContextCard
-            to={`/recitatives/${mockRecitatives[0].id}`}
-            icon={BookOpen}
-            label="Próximo recitativo"
-            value="João 3:16"
-            detail="08 de setembro"
-          />
-
-          <ContextCard
-            to="/ranking"
-            icon={Trophy}
-            label="Sua posição"
-            value="#5 no ranking"
-            detail="860 pontos"
-          />
-
-          <Card className="border-border/80 shadow-[var(--shadow-card)]">
-            <CardContent className="p-4">
-              <Link
-                to="/ranking"
-                className="text-sm font-semibold hover:underline"
-              >
-                Top 3 ranking
-              </Link>
-
-              <div className="mt-4 space-y-3">
-                {[
-                  ["1", "Marcos", "980"],
-                  ["2", "Ana", "910"],
-                  ["3", "Lucas", "870"],
-                ].map(([position, name, score]) => (
-                  <div
-                    key={position}
-                    className="flex items-center gap-3 text-sm"
-                  >
-                    <span className="w-4 text-xs font-semibold text-primary">
-                      {position}
-                    </span>
-
-                    <div className="size-7 rounded-full bg-brand-100" />
-
-                    <span className="flex-1 font-medium">{name}</span>
-
-                    <span className="text-xs text-muted-foreground">
-                      {score}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <NextRecitativeCard />
+          <RankingCard />
         </div>
       </aside>
     </div>
   );
 }
 
-type ContextCardProps = {
-  icon: typeof BookOpen;
-  label: string;
-  value: string;
-  detail: string;
-  to: string;
-};
+function QuizHighlight() {
+  const quizzes = useQuizzes();
+
+  const quiz = quizzes.data?.find(
+    (item) =>
+      item.quiz_state === "ACTIVE" && item.myAttemptsCount < item.max_attempts,
+  );
+
+  if (!quiz) return null;
+
+  return (
+    <Card className="mb-6 overflow-hidden border-0 bg-primary py-0 text-primary-foreground shadow-[var(--shadow-card)]">
+      <CardContent className="flex items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <span className="inline-flex h-6 items-center rounded-full bg-primary-foreground/15 px-2.5 text-xs font-medium">
+            Quiz disponível
+          </span>
+          <h2 className="mt-3 truncate text-lg font-semibold">{quiz.title}</h2>
+          <p className="mt-1 text-sm opacity-80">
+            {pluralize(quiz.questionCount, "pergunta", "perguntas")} ·{" "}
+            {quiz.myAttemptsCount === 0
+              ? "você ainda não respondeu"
+              : `${quiz.max_attempts - quiz.myAttemptsCount} tentativa(s) restante(s)`}
+          </p>
+        </div>
+        <Button
+          asChild
+          variant="secondary"
+          className="shrink-0 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+        >
+          <Link to={`/quizzes/${quiz.id}/play`}>Participar</Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 function ContextCard({
+  to,
   icon: Icon,
   label,
   value,
   detail,
-  to,
-}: ContextCardProps) {
+}: {
+  to: string;
+  icon: typeof BookOpen;
+  label: string;
+  value: string;
+  detail: string;
+}) {
   return (
-    <Link to={to}>
-      <Card className="border-border/80 shadow-[var(--shadow-card)]">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <Icon className="size-[17px]" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">{label}</p>
-              <p className="mt-0.5 text-sm font-semibold">{value}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
-            </div>
-
-            <ChevronRight className="mt-1 size-4 text-muted-foreground" />
+    <Link to={to} className="block">
+      <Card className="border-border/80 py-0 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)]">
+        <CardContent className="flex items-start gap-3 p-4">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <Icon className="size-[17px]" />
           </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="mt-0.5 truncate text-sm font-semibold">{value}</p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              {detail}
+            </p>
+          </div>
+          <ChevronRight className="mt-1 size-4 text-muted-foreground" />
         </CardContent>
       </Card>
     </Link>
+  );
+}
+
+function NextRecitativeCard() {
+  const recitatives = useRecitatives();
+
+  if (recitatives.isPending)
+    return <Skeleton className="h-[86px] rounded-2xl" />;
+
+  const today = todayDateOnly();
+  const next = recitatives.data
+    ?.filter((item) => item.recitative_date.slice(0, 10) >= today)
+    .sort((a, b) => a.recitative_date.localeCompare(b.recitative_date))[0];
+
+  if (!next) {
+    return (
+      <ContextCard
+        to="/recitatives"
+        icon={BookOpen}
+        label="Recitativos"
+        value="Nenhum agendado"
+        detail="Veja a agenda completa"
+      />
+    );
+  }
+
+  return (
+    <ContextCard
+      to={`/recitatives/${next.id}`}
+      icon={BookOpen}
+      label="Próximo recitativo"
+      value={bibleReference(
+        next.bible_book,
+        next.bible_chapter,
+        next.bible_verse,
+      )}
+      detail={`${next.name} · ${formatDateLong(next.recitative_date.slice(0, 10))}`}
+    />
+  );
+}
+
+function RankingCard() {
+  const user = useCurrentUser();
+  const ranking = useGeneralRanking(user.congregation.id, 3);
+
+  if (ranking.isPending) return <Skeleton className="h-[180px] rounded-2xl" />;
+  if (ranking.isError) return null;
+
+  const { items, me } = ranking.data;
+
+  return (
+    <>
+      <ContextCard
+        to="/ranking"
+        icon={Trophy}
+        label="Sua posição na congregação"
+        value={me ? `#${me.position} no ranking` : "Ainda sem pontos"}
+        detail={
+          me
+            ? pluralize(me.totalScore, "ponto", "pontos")
+            : "Responda um quiz para entrar"
+        }
+      />
+
+      {items.length > 0 && (
+        <Card className="border-border/80 py-0 shadow-[var(--shadow-card)]">
+          <CardContent className="p-4">
+            <Link
+              to="/ranking"
+              className="text-sm font-semibold hover:underline"
+            >
+              Top 3 da congregação
+            </Link>
+            <ol className="mt-4 space-y-3">
+              {items.map((entry) => (
+                <li
+                  key={entry.userId}
+                  className="flex items-center gap-3 text-sm"
+                >
+                  <span className="w-4 text-xs font-semibold text-primary">
+                    {entry.position}
+                  </span>
+                  <UserAvatar
+                    name={entry.user?.person.full_name}
+                    seed={entry.userId}
+                    size="sm"
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {entry.user?.person.preferred_name ?? "—"}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {entry.totalScore}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
+    </>
   );
 }

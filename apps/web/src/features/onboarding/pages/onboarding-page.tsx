@@ -1,7 +1,9 @@
 import { ArrowRight, BookOpen, Heart, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
+import { useCurrentUser } from "@/app/providers/use-auth";
 import { Button } from "@/components/ui/button";
+import { markOnboardingDone } from "@/features/onboarding/onboarding";
 
 import lambkinImage from "@/assets/illustrations/states/lambkin-onboarding.png";
 
@@ -24,6 +26,9 @@ const features = [
 ];
 
 export function OnboardingPage() {
+  const user = useCurrentUser();
+  const navigate = useNavigate();
+
   return (
     <main className="min-h-screen bg-background px-6 py-10">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl flex-col items-center justify-center">
@@ -33,7 +38,9 @@ export function OnboardingPage() {
           className="mb-4 size-52 object-contain"
         />
 
-        <p className="text-sm font-medium text-primary">Bem-vindo ao Lambkin</p>
+        <p className="text-sm font-medium text-primary">
+          Olá, {user.preferredName}! Bem-vindo ao Lambkin
+        </p>
 
         <h1 className="mt-2 max-w-2xl text-center text-3xl font-semibold tracking-tight sm:text-4xl">
           Um espaço feito para aproximar sua comunidade.
@@ -67,11 +74,16 @@ export function OnboardingPage() {
           })}
         </div>
 
-        <Button asChild className="mt-9 gap-2">
-          <Link to="/feed">
-            Começar
-            <ArrowRight className="size-4" />
-          </Link>
+        <Button
+          size="lg"
+          className="mt-9"
+          onClick={() => {
+            markOnboardingDone();
+            navigate("/feed", { replace: true });
+          }}
+        >
+          Começar
+          <ArrowRight className="size-4" />
         </Button>
       </div>
     </main>

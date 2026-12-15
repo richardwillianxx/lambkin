@@ -1,36 +1,29 @@
 import { Link } from "react-router-dom";
-import { EmptyState } from "@/components/shared/empty-state";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { mockPosts } from "@/mocks/posts";
-import { mockPeople, mockUsers, mockImageAuthorizations } from "@/mocks/admin";
-import { mockQuizzes, mockRecitatives } from "@/mocks/visual-flows";
 
-const post = `/posts/${mockPosts[0].id}`;
-const quiz = `/quizzes/${mockQuizzes[0].id}`;
-const recitative = `/recitatives/${mockRecitatives[0].id}`;
-const person = `/admin/people/${mockPeople[0].id}`;
-const user = `/admin/users/${mockUsers[0].id}`;
-const authorization = `/admin/image-authorizations/${mockImageAuthorizations[0].id}`;
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { Card, CardContent } from "@/components/ui/card";
+
+/**
+ * Mapa das telas (só em desenvolvimento). Rotas com :id usam o id 1;
+ * se não existir no seu banco, a tela mostra o estado de "não encontrado".
+ */
 const groups: [string, [string, string][]][] = [
   [
-    "Auth",
+    "Acesso",
     [
       ["Login", "/login"],
       ["Recuperar senha", "/auth/forgot-password"],
-      ["Verificar código", "/auth/verify-code"],
-      ["Redefinir senha", "/auth/reset-password"],
       ["Senha alterada", "/auth/password-success"],
+      ["Boas-vindas", "/onboarding"],
     ],
   ],
-  ["Feed", [["Início", "/feed"]]],
   [
-    "Posts",
+    "Comunidade",
     [
+      ["Início", "/feed"],
       ["Publicações", "/posts"],
       ["Nova publicação", "/posts/new"],
-      ["Detalhes", post],
-      ["Editar", `${post}/edit`],
+      ["Publicação #1", "/posts/1"],
     ],
   ],
   [
@@ -38,75 +31,43 @@ const groups: [string, [string, string][]][] = [
     [
       ["Quizzes", "/quizzes"],
       ["Novo quiz", "/quizzes/new"],
-      ["Novas perguntas", "/quizzes/new/questions"],
-      ["Detalhes", quiz],
-      ["Editar", `${quiz}/edit`],
-      ["Perguntas", `${quiz}/questions`],
-      ["Participar", `${quiz}/play`],
-      ["Resultado", `${quiz}/result`],
-      ["Concluído", `${quiz}/completed`],
-    ],
-  ],
-  [
-    "Ranking",
-    [
+      ["Quiz #1", "/quizzes/1"],
       ["Ranking", "/ranking"],
-      ["Conquista", "/achievement"],
     ],
   ],
   [
     "Recitativos",
     [
       ["Agenda", "/recitatives"],
-      ["Novo recitativo", "/recitatives/new"],
-      ["Detalhes", recitative],
-      ["Editar", `${recitative}/edit`],
+      ["Novo", "/recitatives/new"],
+      ["Recitativo #1", "/recitatives/1"],
     ],
   ],
   [
     "Perfil",
     [
-      ["Perfil", "/profile"],
-      ["Editar", "/profile/edit"],
+      ["Meu perfil", "/profile"],
+      ["Editar contatos", "/profile/edit"],
       ["Alterar senha", "/profile/password"],
     ],
   ],
-  ["Admin", [["Administração", "/admin"]]],
   [
-    "Pessoas",
+    "Administração",
     [
-      ["Lista", "/admin/people"],
+      ["Visão geral", "/admin"],
+      ["Pessoas", "/admin/people"],
       ["Nova pessoa", "/admin/people/new"],
-      ["Detalhes", person],
-      ["Editar", `${person}/edit`],
+      ["Contas", "/admin/users"],
+      ["Congregações", "/admin/congregations"],
+      ["Autorizações", "/admin/image-authorizations"],
+      ["Auditoria", "/admin/audit"],
     ],
   ],
   [
-    "Usuários",
+    "Estados",
     [
-      ["Lista", "/admin/users"],
-      ["Nova conta", "/admin/users/new"],
-      ["Detalhes", user],
-      ["Editar", `${user}/edit`],
-    ],
-  ],
-  [
-    "Autorizações",
-    [
-      ["Lista", "/admin/image-authorizations"],
-      ["Nova autorização", "/admin/image-authorizations/new"],
-      ["Detalhes", authorization],
-      ["Editar", `${authorization}/edit`],
-    ],
-  ],
-  ["Auditoria", [["Histórico", "/admin/audit"]]],
-  [
-    "Estados especiais",
-    [
-      ["Onboarding", "/onboarding"],
-      ["Carregando", "/loading"],
-      ["Acesso restrito", "/403"],
-      ["Página não encontrada", "/pagina-inexistente"],
+      ["403", "/403"],
+      ["404", "/nao-existe"],
       ["Design system", "/design-system"],
     ],
   ],
@@ -114,31 +75,29 @@ const groups: [string, [string, string][]][] = [
 
 export function FrontendMapPage() {
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <Button asChild variant="outline">
-        <Link to="/feed">Voltar ao início</Link>
-      </Button>
-      <h1 className="text-3xl font-semibold">Mapa do frontend</h1>
-      <p className="text-sm text-muted-foreground">
-        QA temporário, disponível somente em desenvolvimento. Ações simuladas
-        não persistem dados.
-      </p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <PageContainer size="wide">
+      <PageHeader
+        eyebrow="Desenvolvimento"
+        title="Mapa do frontend"
+        description="Atalhos para todas as telas."
+      />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {groups.map(([title, links]) => (
-          <Card key={title}>
-            <CardContent className="space-y-3 p-5">
-              <h2 className="font-semibold">{title}</h2>
-              <ul className="space-y-2">
+          <Card
+            key={title}
+            className="border-border/80 shadow-[var(--shadow-card)]"
+          >
+            <CardContent>
+              <h2 className="mb-3 font-semibold">{title}</h2>
+              <ul className="space-y-1.5">
                 {links.map(([label, to]) => (
                   <li key={to}>
                     <Link
-                      className="text-sm text-primary hover:underline"
                       to={to}
+                      className="text-sm text-primary hover:underline"
                     >
-                      {label}
-                      <span className="block text-xs text-muted-foreground">
-                        {to}
-                      </span>
+                      {label}{" "}
+                      <span className="text-muted-foreground">{to}</span>
                     </Link>
                   </li>
                 ))}
@@ -147,17 +106,6 @@ export function FrontendMapPage() {
           </Card>
         ))}
       </div>
-      <section aria-label="Demonstração de estado vazio">
-        <EmptyState
-          title="Nenhum item para exibir"
-          description="Demonstração do estado vazio com a ilustração oficial do Lambkin."
-          action={
-            <Button asChild variant="outline">
-              <Link to="/feed">Voltar ao início</Link>
-            </Button>
-          }
-        />
-      </section>
-    </main>
+    </PageContainer>
   );
 }

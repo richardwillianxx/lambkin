@@ -1,152 +1,394 @@
-import { mockRecitatives } from "@/mocks/visual-flows";
-import { NotFoundPage } from "@/app/pages/not-found-page";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Save } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { z } from "zod";
 
+import { useCurrentUser } from "@/app/providers/use-auth";
 import { FormField } from "@/components/shared/form-field";
 import { FormSection } from "@/components/shared/form-section";
+import { NativeSelect } from "@/components/shared/native-select";
+import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { DetailSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useCongregations } from "@/features/congregations/api";
+import { useRecitative, useSaveRecitative } from "@/features/recitatives/api";
+import {
+  genderLabels,
+  recitativeGroupLabels,
+  todayDateOnly,
+} from "@/lib/format";
+import {
+  canCreateRecitative,
+  canManageOwned,
+  isAdmin,
+} from "@/lib/permissions";
 
-export function RecitativeFormPage() {
-  const { recitativeId } = useParams();
-  const item = mockRecitatives.find(
-    (entry) => String(entry.id) === recitativeId,
-  );
-  if (recitativeId && !item) return <NotFoundPage />;
+const schema = z.object({
+  name: z.string().trim().min(2, "Informe quem vai recitar.").max(150),
+  gender: z.enum(["MALE", "FEMALE"]),
+  groupNumber: z.enum(["FIRST", "SECOND", "THIRD", "FOURTH"]),
+  bibleBook: z.string().trim().min(2, "Informe o livro.").max(60),
+  bibleChapter: z.coerce.number().int().min(1, "Capítulo inválido.").max(200),
+  bibleVerse: z
+    .string()
+    .trim()
+    .min(1, "Informe o(s) versículo(s).")
+    .max(30)
+    .regex(/^[0-9][0-9\-–, ]*$/, "Use números, como 16 ou 1-4."),
+  recitativeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  congregationId: z.coerce.number().int().optional(),
+  afterText: z.string().trim().max(500).optional(),
+  recitersCount: z
+    .union([z.literal(""), z.coerce.number().int().min(1).max(500)])
+    .optional(),
+});
+
+type FormInput = z.input<typeof schema>;
+type FormValues = z.output<typeof schema>;
+
+function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
+  const user = useCurrentUser();
+  const navigate = useNavigate();
+  const save = useSaveRecitative();
+  const recitative = useRecitative(recitativeId ?? Number.NaN);
+  const admin = isAdmin(user);
+  const congregations = useCongregations();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormInput, unknown, FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: "",
+      gender: "MALE",
+      groupNumber: "FIRST",
+      bibleBook: "",
+      bibleChapter: 1,
+      bibleVerse: "",
+      recitativeDate: todayDateOnly(),
+      congregationId: user.congregation.id,
+      afterText: "",
+      recitersCount: "",
+    },
+  });
+
+  useEffect(() => {
+    const data = recitative.data;
+    if (!data) return;
+    reset({
+      name: data.name,
+      gender: data.gender,
+      groupNumber: data.group_number,
+      bibleBook: data.bible_book,
+      bibleChapter: data.bible_chapter,
+      bibleVerse: data.bible_verse,
+      recitativeDate: data.recitative_date.slice(0, 10),
+      congregationId: data.congregation_id,
+      afterText: data.after_text ?? "",
+      recitersCount: data.reciters_count ?? "",
+    });
+  }, [recitative.data, reset]);
+
+  if (recitativeId && recitative.isPending) return <DetailSkeleton />;
+  if (recitativeId && recitative.isError)
+    return <QueryError error={recitative.error} />;
+  if (
+    recitative.data &&
+    !canManageOwned(user, recitative.data.created_by_user_id)
+  ) {
+    return <Navigate to={`/recitatives/${recitativeId}`} replace />;
+  }
+
+  const onSubmit = handleSubmit((values) => {
+    const payload = {
+      name: values.name,
+      gender: values.gender,
+      groupNumber: values.groupNumber,
+      bibleBook: values.bibleBook,
+      bibleChapter: values.bibleChapter,
+      bibleVerse: values.bibleVerse,
+      recitativeDate: values.recitativeDate,
+      afterText: values.afterText || null,
+      recitersCount:
+        values.recitersCount === "" || values.recitersCount === undefined
+          ? null
+          : values.recitersCount,
+      // Congregação só é enviada na criação, e só o admin escolhe.
+      ...(!recitativeId && admin
+        ? { congregationId: values.congregationId }
+        : {}),
+    };
+
+    save.mutate(
+      { id: recitativeId, ...payload },
+      {
+        onSuccess: (saved) => {
+          toast.success(
+            recitativeId ? "Recitativo atualizado." : "Recitativo cadastrado.",
+          );
+          navigate(`/recitatives/${saved.id}`, { replace: true });
+        },
+      },
+    );
+  });
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-      <Button
-        asChild
-        variant="ghost"
-        className="-ml-3 mb-4 gap-2 text-muted-foreground"
-      >
-        <Link to="/recitatives">
-          <ArrowLeft className="size-4" />
-          Voltar
-        </Link>
-      </Button>
-
-      <h1 className="text-3xl font-semibold">
-        {recitativeId ? "Editar recitativo" : "Novo recitativo"}
-      </h1>
-
-      <p className="mt-2 text-sm text-muted-foreground">
-        Cadastre o participante e a passagem do recitativo.
-      </p>
-
-      <div className="mt-8 space-y-5">
-        <FormSection title="Participante">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <FormField label="Pessoa" htmlFor="person" required>
-              <select
-                id="person"
-                defaultValue={item?.person}
-                className="h-10 rounded-md border border-input bg-white px-3 text-sm"
-              >
-                <option>João Silva</option>
-                <option>Marina Costa</option>
-                <option>Pedro Souza</option>
-              </select>
-            </FormField>
-
-            <FormField label="Gênero" htmlFor="gender">
-              <select
-                id="gender"
-                defaultValue={item?.gender}
-                className="h-10 rounded-md border border-input bg-white px-3 text-sm"
-              >
-                <option>Masculino</option>
-                <option>Feminino</option>
-              </select>
-            </FormField>
-
-            <FormField label="Congregação" htmlFor="congregation" required>
-              <select
-                id="congregation"
-                className="h-10 rounded-md border border-input bg-white px-3 text-sm"
-              >
-                <option>Congregação do Planalto</option>
-              </select>
-            </FormField>
-
-            <FormField
-              label="Auxiliar responsável"
-              htmlFor="assistant"
-              required
-            >
-              <select
-                id="assistant"
-                defaultValue={item?.assistant}
-                className="h-10 rounded-md border border-input bg-white px-3 text-sm"
-              >
-                <option>Carlos</option>
-                <option>Ana</option>
-              </select>
-            </FormField>
-          </div>
-        </FormSection>
-
-        <FormSection title="Recitativo">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <FormField label="Conjunto" htmlFor="group" required>
-              <select
-                id="group"
-                defaultValue={item?.group.split(" ")[0]}
-                className="h-10 rounded-md border border-input bg-white px-3 text-sm"
-              >
-                <option>Primeiro</option>
-                <option>Segundo</option>
-                <option>Terceiro</option>
-                <option>Quarto</option>
-              </select>
-            </FormField>
-
-            <FormField label="Passagem" htmlFor="passage" required>
-              <Input
-                id="passage"
-                defaultValue={item?.passage}
-                placeholder="Ex.: João 3:16"
-              />
-            </FormField>
-
-            <FormField label="Data" htmlFor="date" required>
-              <Input
-                id="date"
-                defaultValue={item?.date.split("/").reverse().join("-")}
-                type="date"
-              />
-            </FormField>
-
-            <FormField label="Após" htmlFor="after">
-              <Input id="after" placeholder="Opcional" />
-            </FormField>
-
-            <FormField
-              label="Quantidade"
-              htmlFor="quantity"
-              hint="Campo opcional."
-            >
-              <Input id="quantity" type="number" min="1" />
-            </FormField>
-          </div>
-        </FormSection>
-
-        <div className="flex justify-end gap-3">
-          <Button asChild variant="outline">
-            <Link to="/recitatives">Cancelar</Link>
-          </Button>
-
-          <Button
-            onClick={() => toast.success("Alterações salvas (simulação).")}
-            className="gap-2"
+    <form onSubmit={onSubmit} noValidate className="space-y-5">
+      <FormSection title="Quem recita">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField
+            label="Nome"
+            htmlFor="name"
+            required
+            error={errors.name?.message}
+            className="sm:col-span-2"
           >
-            <Save className="size-4" />
-            Salvar recitativo
-          </Button>
+            <Input
+              id="name"
+              placeholder="Nome de quem vai recitar"
+              {...register("name")}
+            />
+          </FormField>
+          <FormField label="Gênero" htmlFor="gender" required>
+            <NativeSelect id="gender" {...register("gender")}>
+              {Object.entries(genderLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          <FormField label="Conjunto" htmlFor="groupNumber" required>
+            <NativeSelect id="groupNumber" {...register("groupNumber")}>
+              {Object.entries(recitativeGroupLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          {admin && !recitativeId && (
+            <FormField
+              label="Congregação"
+              htmlFor="congregationId"
+              required
+              className="sm:col-span-2"
+            >
+              <NativeSelect id="congregationId" {...register("congregationId")}>
+                {congregations.data
+                  ?.filter((item) => item.status === "A")
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+              </NativeSelect>
+            </FormField>
+          )}
         </div>
+      </FormSection>
+
+      <FormSection title="Passagem">
+        <div className="grid gap-5 sm:grid-cols-[1fr_120px_140px]">
+          <FormField
+            label="Livro"
+            htmlFor="bibleBook"
+            required
+            error={errors.bibleBook?.message}
+          >
+            <Input
+              id="bibleBook"
+              placeholder="Ex.: Salmos"
+              list="bible-books"
+              {...register("bibleBook")}
+            />
+          </FormField>
+          <FormField
+            label="Capítulo"
+            htmlFor="bibleChapter"
+            required
+            error={errors.bibleChapter?.message}
+          >
+            <Input
+              id="bibleChapter"
+              type="number"
+              min={1}
+              {...register("bibleChapter")}
+            />
+          </FormField>
+          <FormField
+            label="Versículo(s)"
+            htmlFor="bibleVerse"
+            required
+            error={errors.bibleVerse?.message}
+          >
+            <Input
+              id="bibleVerse"
+              placeholder="Ex.: 1-4"
+              {...register("bibleVerse")}
+            />
+          </FormField>
+        </div>
+      </FormSection>
+
+      <FormSection title="Agenda">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField
+            label="Data"
+            htmlFor="recitativeDate"
+            required
+            error={errors.recitativeDate?.message}
+          >
+            <Input
+              id="recitativeDate"
+              type="date"
+              {...register("recitativeDate")}
+            />
+          </FormField>
+          <FormField
+            label="Quantidade de recitantes"
+            htmlFor="recitersCount"
+            hint="Opcional."
+            error={errors.recitersCount?.message}
+          >
+            <Input
+              id="recitersCount"
+              type="number"
+              min={1}
+              {...register("recitersCount")}
+            />
+          </FormField>
+          <FormField
+            label="Depois de"
+            htmlFor="afterText"
+            hint="Opcional. Ex.: depois do hino de abertura."
+            className="sm:col-span-2"
+          >
+            <Textarea id="afterText" rows={2} {...register("afterText")} />
+          </FormField>
+        </div>
+      </FormSection>
+
+      <div className="flex justify-end gap-3">
+        <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending && <LoaderCircle className="size-4 animate-spin" />}
+          Salvar
+        </Button>
       </div>
-    </div>
+
+      <datalist id="bible-books">
+        {BIBLE_BOOKS.map((book) => (
+          <option key={book} value={book} />
+        ))}
+      </datalist>
+    </form>
+  );
+}
+
+const BIBLE_BOOKS = [
+  "Gênesis",
+  "Êxodo",
+  "Levítico",
+  "Números",
+  "Deuteronômio",
+  "Josué",
+  "Juízes",
+  "Rute",
+  "1 Samuel",
+  "2 Samuel",
+  "1 Reis",
+  "2 Reis",
+  "1 Crônicas",
+  "2 Crônicas",
+  "Esdras",
+  "Neemias",
+  "Ester",
+  "Jó",
+  "Salmos",
+  "Provérbios",
+  "Eclesiastes",
+  "Cânticos",
+  "Isaías",
+  "Jeremias",
+  "Lamentações",
+  "Ezequiel",
+  "Daniel",
+  "Oséias",
+  "Joel",
+  "Amós",
+  "Obadias",
+  "Jonas",
+  "Miquéias",
+  "Naum",
+  "Habacuque",
+  "Sofonias",
+  "Ageu",
+  "Zacarias",
+  "Malaquias",
+  "Mateus",
+  "Marcos",
+  "Lucas",
+  "João",
+  "Atos",
+  "Romanos",
+  "1 Coríntios",
+  "2 Coríntios",
+  "Gálatas",
+  "Efésios",
+  "Filipenses",
+  "Colossenses",
+  "1 Tessalonicenses",
+  "2 Tessalonicenses",
+  "1 Timóteo",
+  "2 Timóteo",
+  "Tito",
+  "Filemom",
+  "Hebreus",
+  "Tiago",
+  "1 Pedro",
+  "2 Pedro",
+  "1 João",
+  "2 João",
+  "3 João",
+  "Judas",
+  "Apocalipse",
+];
+
+export function NewRecitativePage() {
+  const user = useCurrentUser();
+  if (!canCreateRecitative(user)) return <Navigate to="/403" replace />;
+  return (
+    <PageContainer>
+      <PageHeader
+        backTo="/recitatives"
+        title="Novo recitativo"
+        description="Cadastre quem recita, a passagem e a data."
+      />
+      <RecitativeForm />
+    </PageContainer>
+  );
+}
+
+export function EditRecitativePage() {
+  const recitativeId = Number(useParams().recitativeId);
+  return (
+    <PageContainer>
+      <PageHeader
+        backTo={`/recitatives/${recitativeId}`}
+        title="Editar recitativo"
+      />
+      <RecitativeForm recitativeId={recitativeId} />
+    </PageContainer>
   );
 }

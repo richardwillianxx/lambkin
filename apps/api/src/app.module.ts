@@ -1,9 +1,15 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminAuditModule } from './admin-audit/admin-audit.module';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { validateEnv } from './common/env.validation';
+import { apiRateLimit, RATE_LIMIT_TTL_MS } from './common/throttle';
+import { CongregationsModule } from './congregations/congregations.module';
+import { HealthController } from './health.controller';
+import { MeModule } from './me/me.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PeopleUsersModule } from './people-users/people-users.module';
 import { PostsMediaModule } from './posts-media/posts-media.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -15,16 +21,25 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env', '../../.env'],
+      validate: validateEnv,
+    }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        { name: 'default', ttl: RATE_LIMIT_TTL_MS, limit: apiRateLimit },
+      ],
     }),
     PrismaModule,
+    NotificationsModule,
+    AdminAuditModule,
     AuthModule,
+    CongregationsModule,
+    MeModule,
     PeopleUsersModule,
     PostsMediaModule,
     QuizzesRankingModule,
     RecitativesModule,
-    AdminAuditModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
-export class AppModule { }
+export class AppModule {}

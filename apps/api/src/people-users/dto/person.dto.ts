@@ -1,5 +1,7 @@
+import { Type } from 'class-transformer';
 import {
   IsDateString,
+  IsIn,
   IsEmail,
   IsEnum,
   IsInt,
@@ -82,7 +84,30 @@ export class CreatePersonDto {
   notes?: string;
 }
 
+export class ListPeopleQueryDto {
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  congregationId?: number;
+
+  @IsOptional()
+  @IsEnum(PersonRole)
+  role?: PersonRole;
+
+  @IsOptional()
+  @IsIn(['A', 'I'])
+  status?: 'A' | 'I';
+}
+
 export class UpdatePersonDto {
+  @IsOptional()
+  @IsIn(['A', 'I'])
+  status?: 'A' | 'I';
+
   @IsOptional()
   @IsInt()
   congregationId?: number;

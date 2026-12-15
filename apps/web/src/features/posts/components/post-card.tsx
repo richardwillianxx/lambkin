@@ -1,100 +1,103 @@
+import { Building2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Image as ImageIcon, Play } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import type { PostPreview } from "@/features/posts/types/post";
+import { PostActionsMenu } from "@/features/posts/components/post-actions-menu";
+import { PostMediaGrid } from "@/features/posts/components/post-media-grid";
+import { ReactionBar } from "@/features/posts/components/reaction-bar";
+import type { Post } from "@/lib/api/types";
+import { formatRelative } from "@/lib/format";
 
-type PostCardProps = {
-  post: PostPreview;
-};
+const COLLAPSE_AT = 280;
 
-export function PostCard({ post }: PostCardProps) {
-  const [reacted, setReacted] = useState(false);
-  return (
-    <Card className="overflow-hidden border-border/80 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
-      <CardContent className="p-0">
-        <div className="flex items-start gap-3 p-5 pb-4">
-          <Avatar>
-            <AvatarFallback className="bg-primary-soft font-semibold text-primary">
-              {post.author.initials}
-            </AvatarFallback>
-          </Avatar>
+export function PostAuthor({ post }: { post: Post }) {
+  const author = post.users.person;
 
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{post.author.name}</p>
-
-            <p className="text-xs text-muted-foreground">{post.publishedAt}</p>
-          </div>
-
-          <Button asChild variant="ghost" size="sm">
-            <Link to={`/posts/${post.id}`}>Ver publicação</Link>
-          </Button>
-        </div>
-
-        <p className="px-5 pb-4 text-[15px] leading-6">{post.content}</p>
-
-        {post.media.length > 0 && <PostMediaPreview media={post.media} />}
-
-        <div className="flex items-center gap-5 px-5 py-4">
-          <button
-            type="button"
-            aria-pressed={reacted}
-            onClick={() => setReacted(!reacted)}
-            className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
-          >
-            <Heart
-              className={`size-[18px] ${reacted ? "fill-primary text-primary" : ""}`}
-            />
-            {post.reactions + Number(reacted)} reações
-          </button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-type PostMediaPreviewProps = {
-  media: PostPreview["media"];
-};
-
-function PostMediaPreview({ media }: PostMediaPreviewProps) {
-  if (media.length === 1) {
+  if (post.congregations) {
     return (
-      <div className="mx-5 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 via-brand-100 to-brand-200">
-        {media[0].type === "video" ? (
-          <div className="flex size-14 items-center justify-center rounded-full bg-white/75 text-primary shadow-sm">
-            <Play className="ml-0.5 size-6" />
-          </div>
-        ) : (
-          <ImageIcon className="size-10 text-primary/25" />
-        )}
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <Building2 className="size-[18px]" />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">
+            {post.congregations.name}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            por {author.preferred_name} · {formatRelative(post.created_at)}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-5 grid aspect-[16/9] grid-cols-2 gap-1.5 overflow-hidden rounded-2xl">
-      {media.slice(0, 4).map((item, index) => (
-        <div
-          key={item.id}
-          className="relative flex items-center justify-center bg-gradient-to-br from-brand-50 via-brand-100 to-brand-200"
-        >
-          {item.type === "video" ? (
-            <Play className="size-7 text-primary/35" />
-          ) : (
-            <ImageIcon className="size-7 text-primary/25" />
-          )}
-
-          {index === 3 && media.length > 4 && (
-            <div className="absolute inset-0 flex items-center justify-center bg-primary/45 text-lg font-semibold text-white">
-              +{media.length - 3}
-            </div>
-          )}
-        </div>
-      ))}
+    <div className="flex min-w-0 items-center gap-3">
+      <UserAvatar name={author.full_name} seed={post.author_user_id} />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">
+          {author.preferred_name}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {author.congregations?.name ? `${author.congregations.name} · ` : ""}
+          {formatRelative(post.created_at)}
+        </p>
+      </div>
     </div>
+  );
+}
+
+export function PostCard({ post }: { post: Post }) {
+  const caption = post.caption ?? "";
+  const long = caption.length > COLLAPSE_AT;
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Card className="overflow-hidden border-border/80 py-0 shadow-[var(--shadow-card)]">
+      <CardContent className="p-0">
+        <div className="flex items-start justify-between gap-3 p-5 pb-3">
+          <Link
+            to={`/posts/${post.id}`}
+            className="min-w-0 flex-1 hover:opacity-90"
+          >
+            <PostAuthor post={post} />
+          </Link>
+          {post.canManage && <PostActionsMenu postId={post.id} />}
+        </div>
+
+        {caption && (
+          <div className="px-5 pb-4">
+            <p className="text-[15px] leading-6 whitespace-pre-line break-words">
+              {long && !expanded
+                ? `${caption.slice(0, COLLAPSE_AT).trimEnd()}…`
+                : caption}
+            </p>
+            {long && (
+              <button
+                type="button"
+                onClick={() => setExpanded((value) => !value)}
+                className="mt-1 text-sm font-medium text-primary hover:underline"
+              >
+                {expanded ? "Ver menos" : "Ver mais"}
+              </button>
+            )}
+          </div>
+        )}
+
+        <PostMediaGrid media={post.post_media} className="mx-5" />
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <ReactionBar post={post} />
+          <Link
+            to={`/posts/${post.id}`}
+            className="px-1 text-sm font-medium text-muted-foreground hover:text-primary"
+          >
+            Ver publicação
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

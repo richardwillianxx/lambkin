@@ -4,22 +4,120 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '../../generated/prisma/client';
+import { AuditService } from '../admin-audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
-import { CreatePostDto, UpdatePostDto } from './dto/post.dto';
-import { ReactToPostDto } from './dto/reaction.dto';
+import { clampLimit } from '../common/pagination';
+import { PrismaService } from '../prisma/prisma.service';
 import { AttachMediaDto } from './dto/media.dto';
+import {
+  CreatePostDto,
+  ListPostsQueryDto,
+  UpdatePostDto,
+} from './dto/post.dto';
+import { ReactToPostDto } from './dto/reaction.dto';
+import { MediaStorageService } from './media-storage.service';
+
+const postInclude = {
+  users: {
+    select: {
+      id: true,
+      username: true,
+      person: {
+        select: {
+          id: true,
+          full_name: true,
+          preferred_name: true,
+          role: true,
+          congregations: { select: { id: true, name: true } },
+        },
+      },
+    },
+  },
+  congregations: { select: { id: true, name: true } },
+  post_reactions: {
+    where: { status: 'A' },
+    select: {
+      id: true,
+      user_id: true,
+      reaction_type: true,
+      created_at: true,
+    },
+  },
+  post_media: {
+    where: { status: 'A', media: { status: 'A' } },
+    orderBy: { position: 'asc' },
+    select: {
+      id: true,
+      position: true,
+      media: {
+        select: {
+          id: true,
+          original_filename: true,
+          mime_type: true,
+          size_bytes: true,
+          status: true,
+          storage_key: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.postsInclude;
+
+type PostRecord = Prisma.postsGetPayload<{ include: typeof postInclude }>;
 
 @Injectable()
 export class PostsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: MediaStorageService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /**
+   * Formato usado pelo feed e pelo detalhe. Mantém os campos crus do banco
+   * (compatibilidade) e acrescenta dados prontos para a UI: contagem de
+   * reações, reação do usuário, permissão de edição e URL temporária da mídia.
+   */
+  private async present(post: PostRecord, user: AccessTokenPayload) {
+    const reactionCounts = { HEART: 0, CLAP: 0 };
+    for (const reaction of post.post_reactions) {
+      reactionCounts[reaction.reaction_type] += 1;
+    }
+
+    const myReaction =
+      post.post_reactions.find((reaction) => reaction.user_id === user.sub)
+        ?.reaction_type ?? null;
+
+    const postMedia = await Promise.all(
+      post.post_media.map(async (item) => {
+        const { storage_key, ...media } = item.media;
+        let url: string | null = null;
+        try {
+          url = await this.storage.createAccessUrl(storage_key);
+        } catch {
+          url = null;
+        }
+        return { ...item, media: { ...media, url } };
+      }),
+    );
+
+    return {
+      ...post,
+      post_media: postMedia,
+      reactionCounts,
+      reactionTotal: reactionCounts.HEART + reactionCounts.CLAP,
+      myReaction,
+      canManage: user.isSystemAdmin || post.author_user_id === user.sub,
+    };
+  }
 
   async create(user: AccessTokenPayload, dto: CreatePostDto) {
     if (dto.congregationId !== undefined) {
       await this.ensureCanPostForCongregation(user, dto.congregationId);
     }
 
-    return this.prisma.posts.create({
+    const post = await this.prisma.posts.create({
       data: {
         author_user_id: user.sub,
         congregation_id: dto.congregationId ?? null,
@@ -27,127 +125,50 @@ export class PostsService {
         status: 'A',
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'POST_CREATE',
+      entityType: 'post',
+      entityId: post.id,
+      metadata: { congregationId: post.congregation_id },
+    });
+
+    return post;
   }
 
-  async findAll() {
-    return this.prisma.posts.findMany({
+  /**
+   * Feed em ordem decrescente. Paginação por cursor: envie `before` com o
+   * menor id já carregado para buscar a próxima página.
+   */
+  async findAll(user: AccessTokenPayload, query: ListPostsQueryDto = {}) {
+    const posts = await this.prisma.posts.findMany({
       where: {
         status: 'A',
+        ...(query.before ? { id: { lt: query.before } } : {}),
+        ...(query.authorUserId ? { author_user_id: query.authorUserId } : {}),
       },
-      include: {
-        users: {
-          select: {
-            id: true,
-            username: true,
-            person: {
-              select: {
-                id: true,
-                full_name: true,
-                preferred_name: true,
-                role: true,
-              },
-            },
-          },
-        },
-        post_reactions: {
-          where: {
-            status: 'A',
-          },
-          select: {
-            id: true,
-            user_id: true,
-            reaction_type: true,
-            created_at: true,
-          },
-        },
-        post_media: {
-          where: {
-            status: 'A',
-          },
-          orderBy: {
-            position: 'asc',
-          },
-          select: {
-            id: true,
-            position: true,
-            media: {
-              select: {
-                id: true,
-                original_filename: true,
-                mime_type: true,
-                size_bytes: true,
-                status: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        created_at: 'desc',
-      },
+      include: postInclude,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: clampLimit(query.limit),
     });
+
+    return Promise.all(posts.map((post) => this.present(post, user)));
   }
 
-  async findOne(id: number) {
+  async findOne(user: AccessTokenPayload, id: number) {
     const post = await this.prisma.posts.findUnique({
       where: {
         id,
       },
-      include: {
-        users: {
-          select: {
-            id: true,
-            username: true,
-            person: {
-              select: {
-                id: true,
-                full_name: true,
-                preferred_name: true,
-                role: true,
-              },
-            },
-          },
-        },
-        post_reactions: {
-          where: {
-            status: 'A',
-          },
-          select: {
-            id: true,
-            user_id: true,
-            reaction_type: true,
-            created_at: true,
-          },
-        },
-        post_media: {
-          where: {
-            status: 'A',
-          },
-          orderBy: {
-            position: 'asc',
-          },
-          select: {
-            id: true,
-            position: true,
-            media: {
-              select: {
-                id: true,
-                original_filename: true,
-                mime_type: true,
-                size_bytes: true,
-                status: true,
-              },
-            },
-          },
-        },
-      },
+      include: postInclude,
     });
 
     if (!post || post.status !== 'A') {
       throw new NotFoundException('Publicação não encontrada.');
     }
 
-    return post;
+    return this.present(post, user);
   }
 
   async update(user: AccessTokenPayload, postId: number, dto: UpdatePostDto) {
@@ -155,7 +176,7 @@ export class PostsService {
 
     this.ensureCanManagePost(user, post.author_user_id);
 
-    return this.prisma.posts.update({
+    const updated = await this.prisma.posts.update({
       where: {
         id: postId,
       },
@@ -163,6 +184,15 @@ export class PostsService {
         caption: dto.caption,
       },
     });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'POST_UPDATE',
+      entityType: 'post',
+      entityId: postId,
+    });
+
+    return updated;
   }
 
   async remove(user: AccessTokenPayload, postId: number) {
@@ -177,6 +207,14 @@ export class PostsService {
       data: {
         status: 'I',
       },
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'POST_DELETE',
+      entityType: 'post',
+      entityId: postId,
+      metadata: { byAdmin: post.author_user_id !== user.sub },
     });
 
     return {
