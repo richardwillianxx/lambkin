@@ -163,6 +163,34 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/videos",
+                ...page(
+                  () => import("@/features/videos/pages/videos-page"),
+                  "VideosPage",
+                ),
+              },
+              {
+                path: "/videos/new",
+                ...page(
+                  () => import("@/features/videos/pages/video-form-page"),
+                  "NewVideoPage",
+                ),
+              },
+              {
+                path: "/videos/organize",
+                ...page(
+                  () => import("@/features/videos/pages/organize-videos-page"),
+                  "OrganizeVideosPage",
+                ),
+              },
+              {
+                path: "/videos/:videoId/edit",
+                ...page(
+                  () => import("@/features/videos/pages/video-form-page"),
+                  "EditVideoPage",
+                ),
+              },
+              {
                 path: "/notifications",
                 ...page(
                   () =>

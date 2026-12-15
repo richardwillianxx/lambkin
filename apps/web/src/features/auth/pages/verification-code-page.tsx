@@ -84,8 +84,8 @@ export function VerificationCodePage() {
         <>
           É o primeiro acesso de{" "}
           <strong className="text-foreground">{username}</strong>. Vamos mandar
-          um código de confirmação para o e-mail cadastrado. Se não tiver
-          e-mail ou não receber, peça para a administração confirmar sua conta.
+          um código de confirmação para o e-mail cadastrado. Se não tiver e-mail
+          ou não receber, peça para a administração confirmar sua conta.
         </>
       }
     >

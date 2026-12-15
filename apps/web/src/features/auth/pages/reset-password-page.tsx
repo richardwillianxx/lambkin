@@ -101,8 +101,8 @@ export function ResetPasswordPage() {
         <>
           Se a conta{" "}
           <strong className="text-foreground">{state.username}</strong> tiver{" "}
-          e-mail cadastrado,
-          enviamos um código de 6 dígitos. Ele vale por 10 minutos.
+          e-mail cadastrado, enviamos um código de 6 dígitos. Ele vale por 10
+          minutos.
         </>
       }
     >
