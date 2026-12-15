@@ -10,7 +10,6 @@ import { AuditService } from '../admin-audit/audit.service';
 import { formatDateOnly } from '../auth/auth-user';
 import { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import { VerificationChannel } from '../auth/auth.types';
 import { calculateAge, SELF_CONSENT_MIN_AGE } from '../common/age';
 import { clampLimit, paged } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,6 +22,7 @@ import {
 import {
   CreateUserDto,
   ListUsersQueryDto,
+  ContactChannel,
   MarkVerifiedDto,
   ResetUserPasswordDto,
   UpdateUserDto,
@@ -609,7 +609,7 @@ export class PeopleService {
 
   /**
    * Confirmação manual pelo admin (ex.: conferiu o contato pessoalmente).
-   * Útil enquanto não há provedor de e-mail/WhatsApp configurado.
+   * É o único jeito de confirmar quem só tem WhatsApp (códigos vão por e-mail).
    */
   async markAccountVerified(
     admin: AuthenticatedUser,
@@ -629,13 +629,13 @@ export class PeopleService {
     // (o responsável, quando a conta é de menor de idade).
     const contact = account.verificationPerson ?? account.person;
     const hasChannel =
-      dto.channel === VerificationChannel.EMAIL
+      dto.channel === ContactChannel.EMAIL
         ? Boolean(contact.email)
         : Boolean(contact.whatsapp);
 
     if (!hasChannel) {
       throw new BadRequestException(
-        dto.channel === VerificationChannel.EMAIL
+        dto.channel === ContactChannel.EMAIL
           ? 'O cadastro de contato não tem e-mail.'
           : 'O cadastro de contato não tem WhatsApp.',
       );
@@ -644,7 +644,7 @@ export class PeopleService {
     await this.prisma.users.update({
       where: { id: account.id },
       data:
-        dto.channel === VerificationChannel.EMAIL
+        dto.channel === ContactChannel.EMAIL
           ? { email_verified_at: new Date() }
           : { whatsapp_verified_at: new Date() },
     });

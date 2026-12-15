@@ -9,7 +9,8 @@ export type RecordStatus = "A" | "I";
 export type ReactionType = "HEART" | "CLAP";
 export type QuizState = "DRAFT" | "ACTIVE" | "CLOSED";
 export type RecitativeGroup = "FIRST" | "SECOND" | "THIRD" | "FOURTH";
-export type VerificationChannel = "EMAIL" | "WHATSAPP";
+/** Contato conferido pelo admin na confirmação manual de conta. */
+export type ContactChannel = "EMAIL" | "WHATSAPP";
 export type GuardianRelationship =
   | "FATHER"
   | "MOTHER"

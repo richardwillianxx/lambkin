@@ -10,10 +10,9 @@ import {
   AuthShell,
   DevelopmentCodeHint,
 } from "@/features/auth/components/auth-shell";
-import { ChannelPicker } from "@/features/auth/components/channel-picker";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { api, getErrorMessage } from "@/lib/api/client";
-import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
+import type { CodeResponse } from "@/lib/api/types";
 
 /**
  * Verificação da conta no primeiro acesso. O login redireciona para cá
@@ -22,7 +21,6 @@ import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
 export function VerificationCodePage() {
   const navigate = useNavigate();
   const state = useLocation().state as { username?: string } | null;
-  const [channel, setChannel] = useState<VerificationChannel>("EMAIL");
   const [sent, setSent] = useState(false);
   const [devCode, setDevCode] = useState<string>();
   const [code, setCode] = useState("");
@@ -43,7 +41,7 @@ export function VerificationCodePage() {
       const response = await api<CodeResponse>("/auth/verification/resend", {
         method: "POST",
         auth: false,
-        body: { username, channel },
+        body: { username },
       });
       setDevCode(response.developmentCode);
       setSent(true);
@@ -67,7 +65,7 @@ export function VerificationCodePage() {
       await api("/auth/verification/confirm", {
         method: "POST",
         auth: false,
-        body: { username, channel, code },
+        body: { username, code },
       });
       toast.success("Conta verificada! Agora é só entrar.");
       navigate("/login", { replace: true });
@@ -85,23 +83,13 @@ export function VerificationCodePage() {
       description={
         <>
           É o primeiro acesso de{" "}
-          <strong className="text-foreground">{username}</strong>. Escolha onde
-          receber o código de confirmação. Se não receber, peça para a
-          administração confirmar sua conta.
+          <strong className="text-foreground">{username}</strong>. Vamos mandar
+          um código de confirmação para o e-mail cadastrado. Se não tiver
+          e-mail ou não receber, peça para a administração confirmar sua conta.
         </>
       }
     >
       <div className="space-y-5">
-        <FormField label="Receber código por">
-          <ChannelPicker
-            value={channel}
-            onChange={(value) => {
-              setChannel(value);
-              setSent(false);
-            }}
-          />
-        </FormField>
-
         {!sent ? (
           <Button className="h-11 w-full" onClick={sendCode} disabled={busy}>
             {busy ? (

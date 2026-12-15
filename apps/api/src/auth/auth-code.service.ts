@@ -16,12 +16,10 @@ import {
 } from './dto/verification.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password.dto';
 
-type CodeTokenType =
-  'EMAIL_VERIFICATION' | 'WHATSAPP_VERIFICATION' | 'PASSWORD_RESET';
+type CodeTokenType = 'EMAIL_VERIFICATION' | 'PASSWORD_RESET';
 
 const CODE_TOKEN_TYPES: CodeTokenType[] = [
   'EMAIL_VERIFICATION',
-  'WHATSAPP_VERIFICATION',
   'PASSWORD_RESET',
 ];
 
@@ -60,23 +58,18 @@ export class AuthCodeService {
       !this.isActive(user) ||
       user.email_verified_at ||
       user.whatsapp_verified_at ||
-      !this.hasChannel(user, dto.channel)
+      !this.hasEmail(user)
     ) {
       return this.genericVerificationResponse();
     }
 
-    const type =
-      dto.channel === VerificationChannel.EMAIL
-        ? 'EMAIL_VERIFICATION'
-        : 'WHATSAPP_VERIFICATION';
-
-    const code = await this.createCode(user.id, type);
+    const code = await this.createCode(user.id, 'EMAIL_VERIFICATION');
 
     if (!code) {
       return this.genericVerificationResponse();
     }
 
-    await this.deliverCode(user, dto.channel, code, 'VERIFICATION');
+    await this.deliverCode(user, code, 'VERIFICATION');
 
     return this.codeResponse(this.genericVerificationResponse().message, code);
   }
@@ -84,39 +77,23 @@ export class AuthCodeService {
   async verifyAccount(dto: VerifyAccountDto) {
     const user = await this.findUser(dto.username);
 
-    if (!this.isActive(user) || !this.hasChannel(user, dto.channel)) {
+    if (!this.isActive(user) || !this.hasEmail(user)) {
       throw new BadRequestException('Código inválido ou expirado.');
     }
 
-    const type =
-      dto.channel === VerificationChannel.EMAIL
-        ? 'EMAIL_VERIFICATION'
-        : 'WHATSAPP_VERIFICATION';
+    await this.consumeCode(user.id, 'EMAIL_VERIFICATION', dto.code);
 
-    await this.consumeCode(user.id, type, dto.code);
-
-    await this.prisma.$transaction([
-      this.prisma.users.update({
-        where: {
-          id: user.id,
-        },
-        data:
-          dto.channel === VerificationChannel.EMAIL
-            ? {
-                email_verified_at: new Date(),
-              }
-            : {
-                whatsapp_verified_at: new Date(),
-              },
-      }),
-    ]);
+    await this.prisma.users.update({
+      where: { id: user.id },
+      data: { email_verified_at: new Date() },
+    });
 
     await this.audit.log({
       userId: user.id,
       action: 'AUTH_ACCOUNT_VERIFIED',
       entityType: 'user',
       entityId: user.id,
-      metadata: { channel: dto.channel },
+      metadata: { channel: VerificationChannel.EMAIL },
     });
 
     return {
@@ -127,7 +104,7 @@ export class AuthCodeService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.findUser(dto.username);
 
-    if (!this.isActive(user) || !this.hasChannel(user, dto.channel)) {
+    if (!this.isActive(user) || !this.hasEmail(user)) {
       return this.genericPasswordResponse();
     }
 
@@ -137,7 +114,7 @@ export class AuthCodeService {
       return this.genericPasswordResponse();
     }
 
-    await this.deliverCode(user, dto.channel, code, 'PASSWORD_RESET');
+    await this.deliverCode(user, code, 'PASSWORD_RESET');
 
     return this.codeResponse(this.genericPasswordResponse().message, code);
   }
@@ -204,34 +181,25 @@ export class AuthCodeService {
     return Boolean(user && user.status === 'A' && user.person.status === 'A');
   }
 
-  private hasChannel(user: FoundUser, channel: VerificationChannel): boolean {
+  /** Códigos vão para o e-mail da pessoa (ou do responsável, se menor). */
+  private hasEmail(user: FoundUser): boolean {
     const contactPerson = user.verificationPerson ?? user.person;
-
-    if (channel === VerificationChannel.EMAIL) {
-      return Boolean(contactPerson.email);
-    }
-
-    return Boolean(contactPerson.whatsapp);
+    return Boolean(contactPerson.email);
   }
 
   private async deliverCode(
     user: FoundUser,
-    channel: VerificationChannel,
     code: string,
     purpose: CodePurpose,
   ) {
     const contactPerson = user.verificationPerson ?? user.person;
-    const to =
-      channel === VerificationChannel.EMAIL
-        ? contactPerson.email
-        : contactPerson.whatsapp;
+    const to = contactPerson.email;
 
     if (!to) {
       return;
     }
 
     await this.notifications.sendCode({
-      channel,
       to,
       code,
       purpose,

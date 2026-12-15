@@ -1,6 +1,9 @@
+/**
+ * Canal de entrega dos códigos (verificação e troca de senha).
+ * Nesta versão só existe e-mail; o WhatsApp é apenas um dado de contato.
+ */
 export enum VerificationChannel {
   EMAIL = 'EMAIL',
-  WHATSAPP = 'WHATSAPP',
 }
 
 export type PersonRoleValue = 'MINISTRY' | 'ASSISTANT' | 'GUARDIAN' | 'LAMB';
