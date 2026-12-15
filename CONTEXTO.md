@@ -16,6 +16,16 @@
 
 ---
 
+## 0.4 Aniversariantes (11/12/2026)
+
+- Sem tabela nova: usa `people.birth_date`. Mostra **só dia e mês** (sem ano nem idade).
+- `GET /birthdays?month=` → aniversariantes do mês na sua congregação (admin pode passar `congregationId`).
+- Aviso `BIRTHDAY` no sininho no dia, para a congregação da pessoa (ela mesma não recebe). Roda ao subir a API e a cada hora; não repete (janela de 48 h) mesmo com reinícios ou várias instâncias. 29/02 é lembrado em 28/02 nos anos não bissextos. `POST /admin/birthdays/notify-today` força a conferência.
+- Fuso: `APP_TIMEZONE` (padrão `America/Sao_Paulo`). `BIRTHDAY_NOTIFICATIONS=off` desliga os avisos automáticos.
+- Web: card "Aniversariantes · mês" na coluna do Início (hoje em destaque, depois os próximos); no celular, faixa "Hoje é aniversário de..." só no dia. Testes: `scripts/test-birthdays.sh` (25).
+
+---
+
 ## 0.3 Avisos fixados (11/12/2026)
 
 - Banco (migration `20261211200000_pinned_posts`): `posts.pinned_until`, `pinned_at`, `pinned_by_user_id`.
@@ -66,7 +76,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 ### Roadmap combinado com o dono do projeto
 
 1. ~~Comentários, notificações e moderação~~ (feito)
-2. ~~Avisos fixados~~ (feito) e aniversariantes do mês (card + aviso no dia, só dia/mês)
+2. ~~Avisos fixados e aniversariantes~~ (feito)
 3. Agenda da congregação: Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
 4. Enquetes numa aba própria (não no feed)
 5. "Minhas curtidas" no perfil

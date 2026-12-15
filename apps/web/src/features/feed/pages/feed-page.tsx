@@ -7,6 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePinnedPosts } from "@/features/posts/api";
+import { BirthdayTodayBanner } from "@/features/birthdays/components/birthday-today-banner";
+import { BirthdaysCard } from "@/features/birthdays/components/birthdays-card";
 import { FeedList } from "@/features/posts/components/feed-list";
 import { PostCard } from "@/features/posts/components/post-card";
 import { useQuizzes } from "@/features/quizzes/api";
@@ -58,6 +60,8 @@ export function FeedPage() {
           </Card>
         </Link>
 
+        <BirthdayTodayBanner />
+
         <PinnedNotices />
 
         <QuizHighlight />
@@ -72,6 +76,7 @@ export function FeedPage() {
           </p>
           <NextRecitativeCard />
           <RankingCard />
+          <BirthdaysCard />
         </div>
       </aside>
     </div>

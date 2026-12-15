@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminAuditModule } from './admin-audit/admin-audit.module';
 import { AuthModule } from './auth/auth.module';
+import { BirthdaysModule } from './birthdays/birthdays.module';
 import { validateEnv } from './common/env.validation';
 import { apiRateLimit, RATE_LIMIT_TTL_MS } from './common/throttle';
 import { CongregationsModule } from './congregations/congregations.module';
@@ -34,6 +35,7 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     NotificationsModule,
     AdminAuditModule,
     AuthModule,
+    BirthdaysModule,
     CongregationsModule,
     MeModule,
     ModerationModule,

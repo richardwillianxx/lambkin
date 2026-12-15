@@ -80,6 +80,10 @@ run_test \
   "test-pinned.sh" \
   "AVISOS FIXADOS"
 
+run_test \
+  "test-birthdays.sh" \
+  "ANIVERSARIANTES"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"
