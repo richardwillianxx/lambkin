@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   CreatePostDto,
   ListPostsQueryDto,
+  ListReactedQueryDto,
   PinPostDto,
   UpdatePostDto,
 } from './dto/post.dto';
@@ -39,6 +40,15 @@ export class PostsController {
     @Query() query: ListPostsQueryDto,
   ) {
     return this.postsService.findAll(user, query);
+  }
+
+  /** Minhas curtidas (rota antes de :id). */
+  @Get('reacted')
+  findReactedByMe(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListReactedQueryDto,
+  ) {
+    return this.postsService.findReactedByMe(user, query);
   }
 
   /** Avisos fixados no topo do feed (rota antes de :id). */

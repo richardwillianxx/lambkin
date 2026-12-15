@@ -16,6 +16,13 @@
 
 ---
 
+## 0.7 Minhas curtidas (12/12/2026)
+
+- Sem tabela nova: usa `post_reactions`. `GET /posts/reacted?type=HEART|CLAP&before=` lista as publicações em que a pessoa reagiu, da reação mais recente para a mais antiga (cursor = `reactionId`).
+- Web: no perfil, abas "Minhas publicações" e "Minhas curtidas", com filtro Todas/Amei/Aplausos. Tirar a reação tira o post da lista. Testes: `scripts/test-liked.sh` (10).
+
+---
+
 ## 0.6 Enquetes (12/12/2026)
 
 - Banco (migration `20261212000000_polls`): `polls`, `poll_options` (2 a 10, na ordem) e `poll_votes` (um voto por pessoa em cada opção).
@@ -101,7 +108,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 2. ~~Avisos fixados e aniversariantes~~ (feito)
 3. ~~Agenda da congregação~~ (feito): Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
 4. ~~Enquetes numa aba própria~~ (feito)
-5. "Minhas curtidas" no perfil
+5. ~~"Minhas curtidas" no perfil~~ (feito)
 6. Ficha de recitativo: versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
 7. Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões
 8. Depois: código por WhatsApp (escolher provedor), landing page, presença (a definir)

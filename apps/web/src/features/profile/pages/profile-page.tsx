@@ -1,4 +1,5 @@
 import { CheckCircle2, KeyRound, Pencil } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { InfoRow } from "@/components/shared/info-row";
@@ -9,7 +10,9 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMyProfile } from "@/features/profile/api";
+import { LikedList } from "@/features/posts/components/liked-list";
 import { ImageAuthorizationCard } from "@/features/profile/components/image-authorization-card";
+import { cn } from "@/lib/utils";
 import { FeedList } from "@/features/posts/components/feed-list";
 import {
   formatDate,
@@ -17,6 +20,39 @@ import {
   genderLabels,
   roleLabels,
 } from "@/lib/format";
+
+/** Minhas publicações / Minhas curtidas. */
+function ProfileActivity({ userId }: { userId: number }) {
+  const [tab, setTab] = useState<"posts" | "liked">("posts");
+
+  return (
+    <section className="mt-10 max-w-2xl">
+      <div className="mb-4 flex gap-2" role="tablist">
+        {[
+          { value: "posts" as const, label: "Minhas publicações" },
+          { value: "liked" as const, label: "Minhas curtidas" },
+        ].map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.value}
+            onClick={() => setTab(item.value)}
+            className={cn(
+              "h-9 rounded-lg px-3 text-sm font-semibold transition-colors",
+              tab === item.value
+                ? "bg-primary text-primary-foreground"
+                : "text-foreground hover:bg-muted",
+            )}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === "posts" ? <FeedList authorUserId={userId} /> : <LikedList />}
+    </section>
+  );
+}
 
 export function ProfilePage() {
   const profile = useMyProfile();
@@ -162,10 +198,7 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <h2 className="mt-10 mb-4 text-lg font-semibold">Minhas publicações</h2>
-      <div className="max-w-2xl">
-        <FeedList authorUserId={account.id} />
-      </div>
+      <ProfileActivity userId={account.id} />
     </PageContainer>
   );
 }

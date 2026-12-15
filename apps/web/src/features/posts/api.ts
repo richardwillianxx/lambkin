@@ -17,7 +17,33 @@ export const postKeys = {
     ["posts", "feed", authorUserId ?? null] as const,
   detail: (id: number) => ["posts", "detail", id] as const,
   pinned: ["posts", "pinned"] as const,
+  reacted: (type?: ReactionType) =>
+    ["posts", "reacted", type ?? "all"] as const,
 };
+
+export type ReactedPost = {
+  reactionId: number;
+  reactionType: ReactionType;
+  reactedAt: string;
+  post: Post;
+};
+
+/** "Minhas curtidas": posts em que reagi, da reação mais recente. */
+export function useReactedPosts(type?: ReactionType) {
+  return useInfiniteQuery({
+    queryKey: postKeys.reacted(type),
+    queryFn: ({ pageParam }) =>
+      api<ReactedPost[]>("/posts/reacted", {
+        query: { limit: POSTS_PAGE_SIZE, before: pageParam, type },
+      }),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.length === POSTS_PAGE_SIZE
+        ? lastPage[lastPage.length - 1].reactionId
+        : undefined,
+    staleTime: 60_000,
+  });
+}
 
 /** Avisos fixados no topo do feed (da sua congregação; admin vê todos). */
 export function usePinnedPosts() {
@@ -140,6 +166,9 @@ export function useReactToPost() {
         queryClient.setQueryData(key, data);
       }
     },
+    // A lista "Minhas curtidas" muda quando reajo ou tiro a reação.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["posts", "reacted"] }),
   });
 }
 

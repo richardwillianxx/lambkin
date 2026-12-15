@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsISO8601,
   IsInt,
   IsNotEmpty,
@@ -53,4 +54,24 @@ export class PinPostDto {
   /** Até quando o aviso fica no topo (data/hora ISO). Máximo 30 dias. */
   @IsISO8601({ strict: true })
   until!: string;
+}
+
+export class ListReactedQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  /** Cursor: menor reactionId já carregado. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  before?: number;
+
+  @IsOptional()
+  @IsIn(['HEART', 'CLAP'])
+  type?: 'HEART' | 'CLAP';
 }

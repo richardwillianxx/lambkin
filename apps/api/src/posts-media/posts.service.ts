@@ -16,6 +16,7 @@ import { AttachMediaDto } from './dto/media.dto';
 import {
   CreatePostDto,
   ListPostsQueryDto,
+  ListReactedQueryDto,
   PinPostDto,
   UpdatePostDto,
 } from './dto/post.dto';
@@ -176,6 +177,34 @@ export class PostsService {
     });
 
     return Promise.all(posts.map((post) => this.present(post, user)));
+  }
+
+  /**
+   * "Minhas curtidas": publicações em que a pessoa reagiu, da reação mais
+   * recente para a mais antiga. Cursor: `before` = menor reactionId.
+   */
+  async findReactedByMe(user: AuthenticatedUser, query: ListReactedQueryDto) {
+    const reactions = await this.prisma.post_reactions.findMany({
+      where: {
+        user_id: user.sub,
+        status: 'A',
+        posts: { status: 'A' },
+        ...(query.type ? { reaction_type: query.type } : {}),
+        ...(query.before ? { id: { lt: query.before } } : {}),
+      },
+      orderBy: { id: 'desc' },
+      take: clampLimit(query.limit),
+      include: { posts: { include: postInclude } },
+    });
+
+    return Promise.all(
+      reactions.map(async (reaction) => ({
+        reactionId: reaction.id,
+        reactionType: reaction.reaction_type,
+        reactedAt: reaction.updated_at,
+        post: await this.present(reaction.posts, user),
+      })),
+    );
   }
 
   /** Avisos fixados e ainda válidos para quem está vendo (máx. 3). */
