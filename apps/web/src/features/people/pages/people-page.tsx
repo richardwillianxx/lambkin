@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { NativeSelect } from "@/components/shared/native-select";
+import { PaginationBar } from "@/components/shared/pagination-bar";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { SearchInput } from "@/components/shared/search-input";
@@ -12,13 +13,20 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCongregations } from "@/features/congregations/api";
-import { usePeople, type PeopleFilters } from "@/features/people/api";
+import { usePeoplePage, type PeopleFilters } from "@/features/people/api";
 import type { PersonRole, RecordStatus } from "@/lib/api/types";
 import { roleLabels } from "@/lib/format";
 
 export function PeoplePage() {
-  const [filters, setFilters] = useState<PeopleFilters>({ status: "A" });
-  const people = usePeople(filters);
+  const [filters, setFiltersState] = useState<PeopleFilters>({ status: "A" });
+  const [page, setPage] = useState(1);
+  const people = usePeoplePage(filters, page);
+
+  // Mudou o filtro: volta para a primeira página.
+  const setFilters = (update: (current: PeopleFilters) => PeopleFilters) => {
+    setFiltersState(update);
+    setPage(1);
+  };
   const congregations = useCongregations();
 
   return (
@@ -106,7 +114,7 @@ export function PeoplePage() {
         <ListSkeleton />
       ) : people.isError ? (
         <QueryError error={people.error} onRetry={() => people.refetch()} />
-      ) : people.data.length === 0 ? (
+      ) : people.data.items.length === 0 ? (
         <EmptyState
           title="Ninguém encontrado"
           description="Ajuste os filtros ou cadastre uma nova pessoa."
@@ -115,7 +123,7 @@ export function PeoplePage() {
         <Card className="border-border/80 py-0 shadow-[var(--shadow-card)]">
           <CardContent className="p-2">
             <ul>
-              {people.data.map((person) => (
+              {people.data.items.map((person) => (
                 <li key={person.id}>
                   <Link
                     to={`/admin/people/${person.id}`}
@@ -157,10 +165,14 @@ export function PeoplePage() {
           </CardContent>
         </Card>
       )}
-      {people.data && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {people.data.length} pessoa(s)
-        </p>
+      {people.data && people.data.total > 0 && (
+        <PaginationBar
+          page={people.data.page}
+          totalPages={people.data.totalPages}
+          total={people.data.total}
+          noun={["pessoa", "pessoas"]}
+          onPageChange={setPage}
+        />
       )}
     </PageContainer>
   );

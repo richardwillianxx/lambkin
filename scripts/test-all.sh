@@ -104,6 +104,10 @@ run_test \
   "test-sessions.sh" \
   "SESSÕES"
 
+run_test \
+  "test-pagination.sh" \
+  "PAGINAÇÃO"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

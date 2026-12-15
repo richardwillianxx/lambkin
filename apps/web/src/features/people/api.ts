@@ -10,6 +10,7 @@ import type {
   AccountListItem,
   GuardianRelationship,
   MessageResponse,
+  Paginated,
   PersonDetail,
   PersonListItem,
   PersonPayload,
@@ -37,6 +38,35 @@ export function usePeople(filters: PeopleFilters = {}) {
   return useQuery({
     queryKey: peopleKeys.list(filters),
     queryFn: () => api<PersonListItem[]>("/people", { query: filters }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export const ADMIN_PAGE_SIZE = 20;
+
+/** Lista paginada de pessoas (tela de administração). */
+export function usePeoplePage(filters: PeopleFilters, page: number) {
+  return useQuery({
+    queryKey: [...peopleKeys.list(filters), "page", page],
+    queryFn: () =>
+      api<Paginated<PersonListItem>>("/people", {
+        query: { ...filters, page, limit: ADMIN_PAGE_SIZE },
+      }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Lista paginada de contas (tela de administração). */
+export function useAccountsPage(
+  filters: { search?: string; status?: RecordStatus },
+  page: number,
+) {
+  return useQuery({
+    queryKey: [...peopleKeys.accounts(filters), "page", page],
+    queryFn: () =>
+      api<Paginated<AccountListItem>>("/users", {
+        query: { ...filters, page, limit: ADMIN_PAGE_SIZE },
+      }),
     placeholderData: keepPreviousData,
   });
 }

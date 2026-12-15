@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -133,6 +134,23 @@ export class ListPeopleQueryDto {
   @IsOptional()
   @IsIn(['A', 'I'])
   status?: 'A' | 'I';
+
+  /**
+   * Com `page`, a resposta vem paginada ({ items, total, totalPages... }).
+   * Sem `page`, devolve a lista inteira (usado em buscas e seletores).
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 
 export class UpdatePersonDto {

@@ -4,23 +4,35 @@ import { Link } from "react-router-dom";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { NativeSelect } from "@/components/shared/native-select";
+import { PaginationBar } from "@/components/shared/pagination-bar";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { SearchInput } from "@/components/shared/search-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { useAccounts } from "@/features/people/api";
+import { useAccountsPage } from "@/features/people/api";
 import type { RecordStatus } from "@/lib/api/types";
 import { formatRelative, roleLabels } from "@/lib/format";
 
 export function UsersPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<RecordStatus | "">("");
-  const accounts = useAccounts({
-    search: search || undefined,
-    status: status || undefined,
-  });
+  const [search, setSearchState] = useState("");
+  const [status, setStatusState] = useState<RecordStatus | "">("");
+  const [page, setPage] = useState(1);
+  const accounts = useAccountsPage(
+    { search: search || undefined, status: status || undefined },
+    page,
+  );
+
+  // Mudou o filtro: volta para a primeira página.
+  const setSearch = (value: string) => {
+    setSearchState(value);
+    setPage(1);
+  };
+  const setStatus = (value: RecordStatus | "") => {
+    setStatusState(value);
+    setPage(1);
+  };
 
   return (
     <PageContainer size="wide">
@@ -54,7 +66,7 @@ export function UsersPage() {
         <ListSkeleton />
       ) : accounts.isError ? (
         <QueryError error={accounts.error} onRetry={() => accounts.refetch()} />
-      ) : accounts.data.length === 0 ? (
+      ) : accounts.data.items.length === 0 ? (
         <EmptyState
           title="Nenhuma conta encontrada"
           description="Ajuste a busca ou os filtros."
@@ -63,7 +75,7 @@ export function UsersPage() {
         <Card className="border-border/80 py-0 shadow-[var(--shadow-card)]">
           <CardContent className="p-2">
             <ul>
-              {accounts.data.map((account) => {
+              {accounts.data.items.map((account) => {
                 const verified =
                   account.email_verified_at || account.whatsapp_verified_at;
                 return (
@@ -113,6 +125,15 @@ export function UsersPage() {
             </ul>
           </CardContent>
         </Card>
+      )}
+      {accounts.data && accounts.data.total > 0 && (
+        <PaginationBar
+          page={accounts.data.page}
+          totalPages={accounts.data.totalPages}
+          total={accounts.data.total}
+          noun={["conta", "contas"]}
+          onPageChange={setPage}
+        />
       )}
     </PageContainer>
   );
