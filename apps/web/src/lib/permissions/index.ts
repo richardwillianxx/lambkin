@@ -31,6 +31,11 @@ export function canPostForCongregation(user: User) {
   );
 }
 
+/** Designs da ficha de recitativo: Admin ou Auxiliar. */
+export function canManageSheetDesigns(user: User) {
+  return isAdmin(user) || user?.role === "ASSISTANT";
+}
+
 /** Autor/criador ou Admin. */
 export function canManageOwned(user: User, ownerUserId: number) {
   return isAdmin(user) || user?.id === ownerUserId;

@@ -116,7 +116,10 @@ function buildUrl(path: string, query?: RequestOptions["query"]) {
 async function rawRequest(path: string, options: RequestOptions) {
   const headers: Record<string, string> = { Accept: "application/json" };
 
-  if (options.body !== undefined) {
+  // FormData (upload de arquivo): o navegador monta o Content-Type.
+  const isForm = options.body instanceof FormData;
+
+  if (options.body !== undefined && !isForm) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -128,8 +131,11 @@ async function rawRequest(path: string, options: RequestOptions) {
     return await fetch(buildUrl(path, options.query), {
       method: options.method ?? "GET",
       headers,
-      body:
-        options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: isForm
+        ? (options.body as FormData)
+        : options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
       credentials: "include",
       signal: options.signal,
     });
@@ -231,6 +237,36 @@ export async function apiDownload(
   options: RequestOptions = {},
   fallbackFilename = "arquivo",
 ): Promise<void> {
+  const response = await sendWithRefresh(path, options);
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename =
+    /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? fallbackFilename;
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+/**
+ * Busca um arquivo protegido (ex.: imagem de fundo de um design) como Blob.
+ * Use com URL.createObjectURL, já que <img> não manda o token.
+ */
+export async function apiBlob(
+  path: string,
+  options: RequestOptions = {},
+): Promise<Blob> {
+  const response = await sendWithRefresh(path, options);
+  return response.blob();
+}
+
+/** Requisição autenticada que renova a sessão uma vez se der 401. */
+async function sendWithRefresh(path: string, options: RequestOptions) {
   let response = await rawRequest(path, options);
 
   if (response.status === 401) {
@@ -246,18 +282,7 @@ export async function apiDownload(
     throw await toApiError(response);
   }
 
-  const disposition = response.headers.get("Content-Disposition") ?? "";
-  const filename =
-    /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? fallbackFilename;
-
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  return response;
 }
 
 /** Mensagem amigável para qualquer erro (para toasts e alertas). */

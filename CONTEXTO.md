@@ -12,7 +12,7 @@
 >
 > **Atualização de 11/12/2026 (tarde):** comentários, notificações e moderação (branch `feature/comments-notifications`). Ver **seção 0.2** e o roadmap combinado.
 >
-> **Atualização de 15/12/2026:** códigos só por e-mail (WhatsApp fora desta versão), **Vídeos** (seção 0.10).
+> **Atualização de 15/12/2026:** códigos só por e-mail (WhatsApp fora desta versão), **Vídeos** (seção 0.10) e **designs de ficha** cadastráveis (seção 0.11).
 >
 > **Antes de qualquer alteração:** executar `git status`, `git branch --show-current`, `git log --oneline --decorate -10` e `git diff --stat` para confirmar o estado real do repositório. O baseline registrava alterações locais no frontend e nas ilustrações.
 
@@ -27,6 +27,19 @@
 - Abas: **Para crianças** = Crianças + Todos; **Recomendados** = Jovens + Todos. Destaques sempre primeiro, depois a ordem escolhida.
 - Web: menu "Vídeos" (`features/videos`): abas, filtro por categoria, busca, paginação; o vídeo toca dentro do app em `youtube-nocookie.com` com `rel=0`; no Modo Jovem abre direto em "Para crianças". Cadastro colando o link (busca título e capa), público, categorias (cria na hora), destaque; tela "Organizar" com setas; diálogo de categorias.
 - Testes: `scripts/test-videos.sh` (47).
+
+---
+
+## 0.11 Designs da ficha de recitativo (15/12/2026)
+
+- Banco (migration `20261215140000_sheet_designs`): `sheet_designs` com `kind` `CONFIGURABLE` ou `BACKGROUND`, `config` (JSON validado pela API) e a imagem de fundo (`MEDIUMBLOB`, até 2 MB, PNG/JPG/WebP conferidos pela assinatura do arquivo). `congregation_id` nulo = vale para todas as congregações (só o Admin cria).
+- Quem cuida: **Auxiliar** da congregação ou **Admin**. Todos da congregação veem e usam na impressão.
+- **Montado** (opção A): cabeçalho, alinhamento, fonte (simples, com serifa, arredondada, escrita à mão), cores (texto, rótulos, linhas, fundo), borda e enfeite (cordeirinho, borboleta, abelha, florzinha, variar ou nenhum) com lado.
+- **Imagem de fundo** (opção B): o navegador reduz a imagem (até 2000 px, JPG) e envia; cada campo (nome, livro, capítulo, versos, após, dia, mês, ano, auxiliar) tem posição em % da ficha, largura, tamanho de letra, alinhamento e "mostrar". No editor os campos são arrastados na prévia (ou movidos com as setas).
+- A configuração é validada em `sheet-designs/design-config.ts` (com testes); o web espelha em `features/recitatives/print/design-config.ts`. Prévia no tamanho real (210 × 99 mm) reduzida para caber na tela.
+- API: `GET|POST /sheet-designs`, `GET|PATCH|DELETE /sheet-designs/:id`, `PUT /sheet-designs/:id/background` (multipart, campo `image`), `GET /sheet-designs/:id/background`. Na auditoria (`SHEET_DESIGN_*`).
+- Web: "Designs de ficha" na tela de Recitativos (Auxiliar/Admin); impressão lista a Clássica + os designs cadastrados.
+- Testes: `scripts/test-sheet-designs.sh` (29).
 
 ---
 
@@ -66,7 +79,7 @@
 - Decisões do dono: **Auxiliar = quem cadastrou**; gênero, conjunto e quantidade de recitantes continuam no sistema (não saem na ficha).
 - Web: formulário com "Do verso / Ao verso" e "Após"; detalhe mostra "Após" e "Auxiliar"; botão **Imprimir ficha** (uma) e **Imprimir fichas** na lista (escolhe a data).
 - Impressão (`/recitatives/print?ids=` ou por data): modelo "Clássica" igual ao papel da Congregação Cristã no Brasil, enfeite (cordeirinho, borboleta, abelha ou variando), 3 fichas por A4 com linha de corte ou 1 por folha. "Salvar como PDF" na janela de impressão.
-- **Novos designs**: crie um componente como `print/classic-sheet.tsx` e registre em `print/designs.ts`. Cadastrar designs pela tela (sem código) fica para depois.
+- **Novos designs**: agora são cadastrados pela tela (seção 0.11). A Clássica continua no código (`print/classic-sheet.tsx`).
 - Testes: `scripts/test-recitative-sheet.sh` (11).
 
 ---
@@ -167,7 +180,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 6. ~~Ficha de recitativo~~ (feito): versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
 7. ~~Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões~~ (feito)
 8. ~~Código por WhatsApp~~: **fora desta versão** (15/12/2026). Códigos só por e-mail; WhatsApp fica só como contato.
-9. Seção **Vídeos** (YouTube): ver seção 0.10. Designs de ficha cadastráveis: em andamento.
+9. Seção **Vídeos** (YouTube) e **designs de ficha** cadastráveis: ver seções 0.10 e 0.11.
 10. Depois: landing page. Presença **não** vai existir.
 
 ---

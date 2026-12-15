@@ -1,4 +1,4 @@
-import { CalendarDays, Plus, Printer } from "lucide-react";
+import { CalendarDays, Palette, Plus, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -19,7 +19,11 @@ import {
   recitativeGroupLabels,
   todayDateOnly,
 } from "@/lib/format";
-import { canCreateRecitative, isAdmin } from "@/lib/permissions";
+import {
+  canCreateRecitative,
+  canManageSheetDesigns,
+  isAdmin,
+} from "@/lib/permissions";
 
 export function RecitativesPage() {
   const user = useCurrentUser();
@@ -56,6 +60,14 @@ export function RecitativesPage() {
           <>
             {isAdmin(user) && (
               <ExportButton path="/admin/exports/recitatives.xlsx" />
+            )}
+            {canManageSheetDesigns(user) && (
+              <Button asChild variant="outline">
+                <Link to="/recitatives/designs">
+                  <Palette className="size-4" />
+                  Designs de ficha
+                </Link>
+              </Button>
             )}
             <Button asChild variant="outline">
               <Link to="/recitatives/print">

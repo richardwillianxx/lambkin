@@ -316,6 +316,30 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/recitatives/designs",
+                ...page(
+                  () =>
+                    import("@/features/sheet-designs/pages/sheet-designs-page"),
+                  "SheetDesignsPage",
+                ),
+              },
+              {
+                path: "/recitatives/designs/new",
+                ...page(
+                  () =>
+                    import("@/features/sheet-designs/pages/sheet-design-editor-page"),
+                  "NewSheetDesignPage",
+                ),
+              },
+              {
+                path: "/recitatives/designs/:designId/edit",
+                ...page(
+                  () =>
+                    import("@/features/sheet-designs/pages/sheet-design-editor-page"),
+                  "EditSheetDesignPage",
+                ),
+              },
+              {
                 path: "/recitatives/:recitativeId",
                 ...page(
                   () =>

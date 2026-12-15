@@ -11,14 +11,19 @@ import {
   decorationLabels,
   type DecorationId,
 } from "@/features/recitatives/print/decoration-labels";
-import { sheetDesigns } from "@/features/recitatives/print/designs";
+import { DesignSheet } from "@/features/recitatives/print/design-sheet";
+import {
+  useDesignBackgroundUrl,
+  useSheetDesigns,
+} from "@/features/sheet-designs/api";
 import { pluralize, todayDateOnly } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type DecorationChoice = DecorationId | "rotate";
 type Layout = "three" | "one";
 
-const ROTATION: DecorationId[] = ["lamb", "butterfly", "bee"];
+/** Valor do seletor de modelo para a ficha Clássica (sempre existe). */
+const CLASSIC = "ccb-classic";
 const PREFS_KEY = "lambkin.recitative-print";
 
 function loadPrefs() {
@@ -49,8 +54,9 @@ function savePrefs(prefs: object) {
 export function RecitativePrintPage() {
   const [params] = useSearchParams();
   const recitatives = useRecitatives();
+  const designs = useSheetDesigns();
   const [prefs] = useState(loadPrefs);
-  const [designId, setDesignId] = useState(prefs.design ?? sheetDesigns[0].id);
+  const [designId, setDesignId] = useState(prefs.design ?? CLASSIC);
   const [decoration, setDecoration] = useState<DecorationChoice>(
     prefs.decoration ?? "rotate",
   );
@@ -82,9 +88,11 @@ export function RecitativePrintPage() {
       (a, b) => a.group_number.localeCompare(b.group_number) || a.id - b.id,
     );
 
+  // Design salvo que foi excluído (ou de outra congregação): volta à Clássica.
   const design =
-    sheetDesigns.find((item) => item.id === designId) ?? sheetDesigns[0];
-  const Sheet = design.Component;
+    designs.data?.find((item) => `design:${item.id}` === designId) ?? null;
+  const selectValue = design ? designId : CLASSIC;
+  const imageUrl = useDesignBackgroundUrl(design);
 
   function update(next: {
     design?: string;
@@ -140,37 +148,38 @@ export function RecitativePrintPage() {
           <label className="space-y-1 text-xs font-medium">
             Modelo
             <NativeSelect
-              value={design.id}
+              value={selectValue}
               onChange={(event) => update({ design: event.target.value })}
               className="h-9"
             >
-              {sheetDesigns.map((item) => (
-                <option key={item.id} value={item.id}>
+              <option value={CLASSIC}>Clássica</option>
+              {designs.data?.map((item) => (
+                <option key={item.id} value={`design:${item.id}`}>
                   {item.name}
                 </option>
               ))}
             </NativeSelect>
           </label>
 
-          <label className="space-y-1 text-xs font-medium">
-            Enfeite
-            <NativeSelect
-              value={decoration}
-              onChange={(event) =>
-                update({ decoration: event.target.value as DecorationChoice })
-              }
-              className="h-9"
-            >
-              <option value="rotate">
-                Variar (cordeirinho, borboleta, abelha)
-              </option>
-              {Object.entries(decorationLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
+          {!design && (
+            <label className="space-y-1 text-xs font-medium">
+              Enfeite
+              <NativeSelect
+                value={decoration}
+                onChange={(event) =>
+                  update({ decoration: event.target.value as DecorationChoice })
+                }
+                className="h-9"
+              >
+                <option value="rotate">Variar (um em cada ficha)</option>
+                {Object.entries(decorationLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          )}
 
           <label className="space-y-1 text-xs font-medium">
             Folha
@@ -232,10 +241,6 @@ export function RecitativePrintPage() {
             >
               {page.map((item, index) => {
                 const position = pageIndex * perPage + index;
-                const deco =
-                  decoration === "rotate"
-                    ? ROTATION[position % ROTATION.length]
-                    : decoration;
                 return (
                   <div
                     key={item.id}
@@ -246,7 +251,13 @@ export function RecitativePrintPage() {
                         "border-b-2 border-dashed border-neutral-300",
                     )}
                   >
-                    <Sheet item={item} decoration={deco} />
+                    <DesignSheet
+                      item={item}
+                      design={design}
+                      index={position}
+                      classicDecoration={decoration}
+                      imageUrl={imageUrl}
+                    />
                   </div>
                 );
               })}

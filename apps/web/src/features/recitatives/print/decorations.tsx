@@ -14,6 +14,7 @@ export function Decoration({
 }) {
   if (id === "butterfly") return <Butterfly className={className} />;
   if (id === "bee") return <Bee className={className} />;
+  if (id === "flower") return <Flower className={className} />;
   return <Lamb className={className} />;
 }
 
@@ -157,6 +158,59 @@ function Bee({ className }: { className?: string }) {
         d="M90 72 L98 72"
         stroke="#3B2F2A"
         strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function Flower({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className={className} aria-hidden>
+      {/* caule e folhas */}
+      <path
+        d="M60 64 Q58 90 60 112"
+        fill="none"
+        stroke="#7FB77E"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M59 92 Q44 80 34 88 Q46 98 59 94 Z"
+        fill="#A8D5A2"
+        stroke="#7FB77E"
+        strokeWidth="2"
+      />
+      <path
+        d="M61 100 Q76 88 86 96 Q74 106 61 102 Z"
+        fill="#A8D5A2"
+        stroke="#7FB77E"
+        strokeWidth="2"
+      />
+      {/* pétalas */}
+      <g fill="#FFD6E0" stroke="#F2A7BB" strokeWidth="2">
+        <circle cx="60" cy="30" r="15" />
+        <circle cx="82" cy="46" r="15" />
+        <circle cx="74" cy="70" r="15" />
+        <circle cx="46" cy="70" r="15" />
+        <circle cx="38" cy="46" r="15" />
+      </g>
+      {/* miolo */}
+      <circle
+        cx="60"
+        cy="52"
+        r="13"
+        fill="#FFD66B"
+        stroke="#E7B43C"
+        strokeWidth="2"
+      />
+      <circle cx="55" cy="49" r="1.8" fill="#5B4A3A" />
+      <circle cx="65" cy="49" r="1.8" fill="#5B4A3A" />
+      <path
+        d="M55 56 Q60 60 65 56"
+        fill="none"
+        stroke="#5B4A3A"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
     </svg>
