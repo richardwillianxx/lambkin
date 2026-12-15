@@ -44,6 +44,7 @@ model congregations {
   polls         polls[]
   videos        videos[]
   video_categories video_categories[]
+  sheet_designs sheet_designs[]
   posts         posts[]
   quiz_attempts quiz_attempts[]
   recitatives   recitatives[]
@@ -375,6 +376,7 @@ model users {
   polls                   polls[]
   videos                  videos[]
   video_categories        video_categories[]
+  sheet_designs           sheet_designs[]
   poll_votes              poll_votes[]
   invites                 invites[]
   decided_invite_requests invite_requests[]
@@ -755,3 +757,25 @@ enum videos_audience {
   ALL
 }
 
+model sheet_designs {
+  id                 Int                @id @default(autoincrement()) @db.UnsignedInt
+  congregation_id    Int?               @db.UnsignedInt
+  created_by_user_id Int                @db.UnsignedInt
+  name               String             @db.VarChar(60)
+  kind               sheet_designs_kind
+  config             Json
+  background_image   Bytes?             @db.MediumBlob
+  background_mime    String?            @db.VarChar(20)
+  created_at         DateTime           @default(now())
+  updated_at         DateTime           @default(now())
+  congregations      congregations?     @relation(fields: [congregation_id], references: [id], onUpdate: Restrict, map: "fk_sheet_designs_congregation")
+  users              users              @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_sheet_designs_created_by")
+
+  @@index([congregation_id, name], map: "idx_sheet_designs_congregation")
+  @@index([created_by_user_id], map: "fk_sheet_designs_created_by")
+}
+
+enum sheet_designs_kind {
+  CONFIGURABLE
+  BACKGROUND
+}

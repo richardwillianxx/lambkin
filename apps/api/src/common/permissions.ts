@@ -60,6 +60,22 @@ export const Permissions = {
     return Permissions.canPostForCongregation(user, congregationId);
   },
 
+  /**
+   * Designs da ficha de recitativo: Admin (de qualquer congregação ou de
+   * todas, quando congregationId é null) ou Auxiliar da própria congregação.
+   */
+  canManageSheetDesigns(
+    user: AuthenticatedUser,
+    congregationId: number | null,
+  ) {
+    if (user.isSystemAdmin) return true;
+    return (
+      congregationId !== null &&
+      user.role === 'ASSISTANT' &&
+      user.congregationId === congregationId
+    );
+  },
+
   /** Autor/criador ou Admin. */
   canManageOwned(user: AuthenticatedUser, ownerUserId: number) {
     return user.isSystemAdmin || user.sub === ownerUserId;

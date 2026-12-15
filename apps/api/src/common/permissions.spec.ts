@@ -81,4 +81,17 @@ describe('Permissions', () => {
       false,
     );
   });
+
+  it('designs de ficha: Admin (inclusive de todas) ou Auxiliar da própria', () => {
+    const admin = user({ isSystemAdmin: true });
+    const aux = user({ role: 'ASSISTANT' });
+    expect(Permissions.canManageSheetDesigns(admin, null)).toBe(true);
+    expect(Permissions.canManageSheetDesigns(admin, 9)).toBe(true);
+    expect(Permissions.canManageSheetDesigns(aux, 5)).toBe(true);
+    expect(Permissions.canManageSheetDesigns(aux, 6)).toBe(false);
+    expect(Permissions.canManageSheetDesigns(aux, null)).toBe(false);
+    expect(
+      Permissions.canManageSheetDesigns(user({ role: 'MINISTRY' }), 5),
+    ).toBe(false);
+  });
 });
