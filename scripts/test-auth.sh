@@ -91,6 +91,38 @@ WHERE user_id IN (
     WHERE username = 'auth_test'
 );
 
+-- Tabelas do bloco 1 (comentários, sininho, denúncias)
+DELETE FROM notifications
+WHERE user_id IN (
+    SELECT id
+    FROM users
+    WHERE username = 'auth_test'
+)
+   OR actor_user_id IN (
+    SELECT id
+    FROM users
+    WHERE username = 'auth_test'
+);
+
+DELETE FROM content_reports
+WHERE reporter_user_id IN (
+    SELECT id
+    FROM users
+    WHERE username = 'auth_test'
+)
+   OR resolved_by_user_id IN (
+    SELECT id
+    FROM users
+    WHERE username = 'auth_test'
+);
+
+DELETE FROM post_comments
+WHERE user_id IN (
+    SELECT id
+    FROM users
+    WHERE username = 'auth_test'
+);
+
 DELETE FROM user_sessions
 WHERE user_id IN (
     SELECT id

@@ -230,6 +230,68 @@ WHERE user_id IN (
   )
 );
 
+-- Tabelas do bloco 1 (comentários, sininho, denúncias)
+DELETE FROM notifications
+WHERE user_id IN (
+  SELECT u.id
+  FROM users u
+  INNER JOIN people p
+    ON p.id = u.person_id
+  WHERE p.congregation_id IN (
+    @cid1,
+    @cid2,
+    @cid3
+  )
+)
+   OR actor_user_id IN (
+  SELECT u.id
+  FROM users u
+  INNER JOIN people p
+    ON p.id = u.person_id
+  WHERE p.congregation_id IN (
+    @cid1,
+    @cid2,
+    @cid3
+  )
+);
+
+DELETE FROM content_reports
+WHERE reporter_user_id IN (
+  SELECT u.id
+  FROM users u
+  INNER JOIN people p
+    ON p.id = u.person_id
+  WHERE p.congregation_id IN (
+    @cid1,
+    @cid2,
+    @cid3
+  )
+)
+   OR resolved_by_user_id IN (
+  SELECT u.id
+  FROM users u
+  INNER JOIN people p
+    ON p.id = u.person_id
+  WHERE p.congregation_id IN (
+    @cid1,
+    @cid2,
+    @cid3
+  )
+);
+
+DELETE FROM post_comments
+WHERE user_id IN (
+  SELECT u.id
+  FROM users u
+  INNER JOIN people p
+    ON p.id = u.person_id
+  WHERE p.congregation_id IN (
+    @cid1,
+    @cid2,
+    @cid3
+  )
+);
+
 DELETE FROM user_sessions
 WHERE user_id IN (
   SELECT u.id

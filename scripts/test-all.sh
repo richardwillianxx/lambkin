@@ -72,6 +72,10 @@ run_test \
   "test-security.sh" \
   "SEGURANÇA (REVISÃO DE CÓDIGO)"
 
+run_test \
+  "test-social.sh" \
+  "COMENTÁRIOS / SININHO / MODERAÇÃO"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

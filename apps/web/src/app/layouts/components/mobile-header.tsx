@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { UserMenu } from "@/app/layouts/components/user-menu";
 import { BrandMark } from "@/components/shared/brand-mark";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 
 export function MobileHeader() {
   return (
@@ -9,7 +10,10 @@ export function MobileHeader() {
       <Link to="/feed" aria-label="Lambkin — início">
         <BrandMark size="sm" />
       </Link>
-      <UserMenu compact />
+      <div className="flex items-center gap-1">
+        <NotificationBell />
+        <UserMenu compact />
+      </div>
     </header>
   );
 }

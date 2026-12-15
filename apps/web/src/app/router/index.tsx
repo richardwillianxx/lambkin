@@ -105,6 +105,14 @@ export const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               {
+                path: "/notifications",
+                ...page(
+                  () =>
+                    import("@/features/notifications/pages/notifications-page"),
+                  "NotificationsPage",
+                ),
+              },
+              {
                 path: "/feed",
                 ...page(
                   () => import("@/features/feed/pages/feed-page"),
@@ -322,6 +330,14 @@ export const router = createBrowserRouter([
                     ...page(
                       () => import("@/features/people/pages/person-form-page"),
                       "EditPersonPage",
+                    ),
+                  },
+                  {
+                    path: "/admin/moderation",
+                    ...page(
+                      () =>
+                        import("@/features/moderation/pages/moderation-page"),
+                      "ModerationPage",
                     ),
                   },
                   {

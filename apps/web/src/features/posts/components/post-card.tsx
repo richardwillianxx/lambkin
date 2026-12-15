@@ -1,7 +1,8 @@
-import { Building2 } from "lucide-react";
+import { Building2, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { useAuth } from "@/app/providers/use-auth";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { PostActionsMenu } from "@/features/posts/components/post-actions-menu";
@@ -50,6 +51,8 @@ export function PostAuthor({ post }: { post: Post }) {
 }
 
 export function PostCard({ post }: { post: Post }) {
+  const { user } = useAuth();
+  const canReport = user?.id !== post.author_user_id;
   const caption = post.caption ?? "";
   const long = caption.length > COLLAPSE_AT;
   const [expanded, setExpanded] = useState(false);
@@ -64,7 +67,13 @@ export function PostCard({ post }: { post: Post }) {
           >
             <PostAuthor post={post} />
           </Link>
-          {post.canManage && <PostActionsMenu postId={post.id} />}
+          {(post.canManage || canReport) && (
+            <PostActionsMenu
+              postId={post.id}
+              canManage={post.canManage}
+              canReport={canReport}
+            />
+          )}
         </div>
 
         {caption && (
@@ -89,10 +98,22 @@ export function PostCard({ post }: { post: Post }) {
         <PostMediaGrid media={post.post_media} className="mx-5" />
 
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <ReactionBar post={post} />
+          <div className="flex items-center gap-2">
+            <ReactionBar post={post} />
+            <Link
+              to={`/posts/${post.id}#comentarios`}
+              aria-label={`Comentários (${post.commentCount})`}
+              className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <MessageCircle className="size-[18px]" />
+              <span className="tabular-nums">
+                {post.commentCount > 0 ? post.commentCount : "Comentar"}
+              </span>
+            </Link>
+          </div>
           <Link
             to={`/posts/${post.id}`}
-            className="px-1 text-sm font-medium text-muted-foreground hover:text-primary"
+            className="hidden px-1 text-sm font-medium text-muted-foreground hover:text-primary sm:block"
           >
             Ver publicação
           </Link>

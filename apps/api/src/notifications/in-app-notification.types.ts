@@ -1,0 +1,28 @@
+/** Tipos de notificação do sininho. */
+export const NotificationType = {
+  /** Alguém comentou na sua publicação. */
+  POST_COMMENT: 'POST_COMMENT',
+  /** Alguém reagiu à sua publicação. */
+  POST_REACTION: 'POST_REACTION',
+  /** Saiu um quiz novo. */
+  QUIZ_PUBLISHED: 'QUIZ_PUBLISHED',
+  /** Uma publicação ou comentário seu foi ocultado pela moderação. */
+  CONTENT_HIDDEN: 'CONTENT_HIDDEN',
+  /** (Admins) Chegou uma denúncia nova. */
+  REPORT_CREATED: 'REPORT_CREATED',
+} as const;
+
+export type NotificationTypeValue =
+  (typeof NotificationType)[keyof typeof NotificationType];
+
+/** Para onde a notificação leva: o web monta o link a partir disto. */
+export type NotificationEntity = 'post' | 'quiz' | 'report';
+
+export interface NotifyInput {
+  userId: number;
+  actorUserId?: number | null;
+  type: NotificationTypeValue;
+  entityType?: NotificationEntity | null;
+  entityId?: number | null;
+  preview?: string | null;
+}

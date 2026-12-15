@@ -9,6 +9,8 @@ import { apiRateLimit, RATE_LIMIT_TTL_MS } from './common/throttle';
 import { CongregationsModule } from './congregations/congregations.module';
 import { HealthController } from './health.controller';
 import { MeModule } from './me/me.module';
+import { ModerationModule } from './moderation/moderation.module';
+import { NotificationsApiModule } from './notifications/notifications-api.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PeopleUsersModule } from './people-users/people-users.module';
 import { PostsMediaModule } from './posts-media/posts-media.module';
@@ -34,6 +36,8 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     AuthModule,
     CongregationsModule,
     MeModule,
+    ModerationModule,
+    NotificationsApiModule,
     PeopleUsersModule,
     PostsMediaModule,
     QuizzesRankingModule,

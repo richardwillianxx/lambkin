@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { NotificationType } from '../notifications/in-app-notification.types';
+import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuizState, UpdateQuizStateDto } from './dto/quiz.dto';
 import { UpdateQuizStructureDto } from './dto/quiz-structure.dto';
@@ -12,6 +14,7 @@ export class QuizStructureService {
     private readonly prisma: PrismaService,
     private readonly quizzesService: QuizzesService,
     private readonly audit: AuditService,
+    private readonly notifications: InAppNotificationsService,
   ) {}
 
   async updateStructure(
@@ -153,6 +156,18 @@ export class QuizStructureService {
       entityId: quizId,
       metadata: { from, to },
     });
+
+    // Quiz publicado: avisa todos os usuários ativos no sininho.
+    if (to === 'ACTIVE') {
+      const userIds = await this.notifications.activeUserIds();
+      await this.notifications.notifyMany(userIds, {
+        actorUserId: user.sub,
+        type: NotificationType.QUIZ_PUBLISHED,
+        entityType: 'quiz',
+        entityId: quizId,
+        preview: updated.title,
+      });
+    }
 
     return updated;
   }

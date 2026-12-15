@@ -138,6 +138,18 @@ SET @cid := (SELECT id FROM congregations WHERE name = 'Congregação Teste Segu
 DELETE FROM post_media WHERE post_id IN (SELECT id FROM posts WHERE author_user_id IN (%(ids)s));
 DELETE FROM posts WHERE author_user_id IN (%(ids)s);
 DELETE FROM user_tokens WHERE user_id IN (%(ids)s);
+-- Tabelas do bloco 1 (comentários, sininho, denúncias)
+DELETE FROM notifications
+WHERE user_id IN (%(ids)s)
+   OR actor_user_id IN (%(ids)s);
+
+DELETE FROM content_reports
+WHERE reporter_user_id IN (%(ids)s)
+   OR resolved_by_user_id IN (%(ids)s);
+
+DELETE FROM post_comments
+WHERE user_id IN (%(ids)s);
+
 DELETE FROM user_sessions WHERE user_id IN (%(ids)s);
 DELETE FROM audit_logs WHERE user_id IN (%(ids)s);
 DELETE FROM users WHERE id IN (%(ids)s);
