@@ -22,6 +22,7 @@ import { PostsMediaModule } from './posts-media/posts-media.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QuizzesRankingModule } from './quizzes-ranking/quizzes-ranking.module';
 import { RecitativesModule } from './recitatives/recitatives.module';
+import { VideosModule } from './videos/videos.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     PostsMediaModule,
     QuizzesRankingModule,
     RecitativesModule,
+    VideosModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -42,6 +42,8 @@ model congregations {
   invites       invites[]
   people        people[]
   polls         polls[]
+  videos        videos[]
+  video_categories video_categories[]
   posts         posts[]
   quiz_attempts quiz_attempts[]
   recitatives   recitatives[]
@@ -371,6 +373,8 @@ model users {
   caused_notifications    notifications[]   @relation("notifications_actor")
   events                  events[]
   polls                   polls[]
+  videos                  videos[]
+  video_categories        video_categories[]
   poll_votes              poll_votes[]
   invites                 invites[]
   decided_invite_requests invite_requests[]
@@ -697,3 +701,57 @@ enum invite_requests_request_status {
   APPROVED
   REJECTED
 }
+
+model video_categories {
+  id                 Int                    @id @default(autoincrement()) @db.UnsignedInt
+  congregation_id    Int                    @db.UnsignedInt
+  name               String                 @db.VarChar(60)
+  created_by_user_id Int                    @db.UnsignedInt
+  created_at         DateTime               @default(now())
+  updated_at         DateTime               @default(now())
+  congregations      congregations          @relation(fields: [congregation_id], references: [id], onUpdate: Restrict, map: "fk_video_categories_congregation")
+  users              users                  @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_video_categories_created_by")
+  links              video_category_links[]
+
+  @@unique([congregation_id, name], map: "uq_video_categories_name")
+  @@index([created_by_user_id], map: "fk_video_categories_created_by")
+}
+
+model videos {
+  id                 Int                    @id @default(autoincrement()) @db.UnsignedInt
+  congregation_id    Int                    @db.UnsignedInt
+  created_by_user_id Int                    @db.UnsignedInt
+  youtube_id         String                 @db.VarChar(11)
+  title              String                 @db.VarChar(200)
+  description        String?                @db.VarChar(500)
+  channel_name       String?                @db.VarChar(150)
+  audience           videos_audience        @default(ALL)
+  featured           Boolean                @default(false)
+  position           Int                    @default(0) @db.UnsignedInt
+  created_at         DateTime               @default(now())
+  updated_at         DateTime               @default(now())
+  congregations      congregations          @relation(fields: [congregation_id], references: [id], onUpdate: Restrict, map: "fk_videos_congregation")
+  users              users                  @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_videos_created_by")
+  links              video_category_links[]
+
+  @@unique([congregation_id, youtube_id], map: "uq_videos_congregation_youtube")
+  @@index([congregation_id, featured, position, id], map: "idx_videos_congregation_order")
+  @@index([created_by_user_id], map: "fk_videos_created_by")
+}
+
+model video_category_links {
+  video_id    Int              @db.UnsignedInt
+  category_id Int              @db.UnsignedInt
+  video       videos           @relation(fields: [video_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_video_category_links_video")
+  category    video_categories @relation(fields: [category_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_video_category_links_category")
+
+  @@id([video_id, category_id])
+  @@index([category_id], map: "idx_video_category_links_category")
+}
+
+enum videos_audience {
+  CHILDREN
+  YOUTH
+  ALL
+}
+
