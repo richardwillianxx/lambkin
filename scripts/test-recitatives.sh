@@ -41,9 +41,9 @@ check_status() {
   next_test
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $TEST_NUMBER. $NAME"
+    echo "[PASS] $TEST_NUMBER. $NAME"
   else
-    echo "❌ $TEST_NUMBER. $NAME"
+    echo "[FAIL] $TEST_NUMBER. $NAME"
     echo "Esperado: HTTP $EXPECTED"
     echo "Recebido: HTTP $ACTUAL"
     echo
@@ -61,9 +61,9 @@ check_value() {
   next_test
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $TEST_NUMBER. $NAME"
+    echo "[PASS] $TEST_NUMBER. $NAME"
   else
-    echo "❌ $TEST_NUMBER. $NAME"
+    echo "[FAIL] $TEST_NUMBER. $NAME"
     echo "Esperado: $EXPECTED"
     echo "Recebido: $ACTUAL"
     exit 1
@@ -436,7 +436,7 @@ create_user \
   "inactive.assistant.recitative@lambkin.local" \
   "FALSE"
 
-echo "✅ Banco preparado"
+echo "[PASS] Banco preparado"
 echo
 
 login_user() {
@@ -930,6 +930,6 @@ check_status \
 
 echo
 echo "========================================"
-echo " ✅ TODOS OS $TEST_NUMBER TESTES RECITATIVOS PASSARAM"
+echo " [PASS] TODOS OS $TEST_NUMBER TESTES RECITATIVOS PASSARAM"
 echo "========================================"
 echo

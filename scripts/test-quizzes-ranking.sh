@@ -45,9 +45,9 @@ check_status() {
   next_test
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $TEST_NUMBER. $NAME"
+    echo "[PASS] $TEST_NUMBER. $NAME"
   else
-    echo "❌ $TEST_NUMBER. $NAME"
+    echo "[FAIL] $TEST_NUMBER. $NAME"
     echo "Esperado: HTTP $EXPECTED"
     echo "Recebido: HTTP $ACTUAL"
     echo
@@ -65,9 +65,9 @@ check_value() {
   next_test
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $TEST_NUMBER. $NAME"
+    echo "[PASS] $TEST_NUMBER. $NAME"
   else
-    echo "❌ $TEST_NUMBER. $NAME"
+    echo "[FAIL] $TEST_NUMBER. $NAME"
     echo "Esperado: $EXPECTED"
     echo "Recebido: $ACTUAL"
     echo
@@ -611,7 +611,7 @@ create_user \
   "inactive_lamb_quiz_test" \
   "FALSE"
 
-echo "✅ Banco preparado"
+echo "[PASS] Banco preparado"
 echo
 
 # ------------------------------------------------------------
@@ -2127,6 +2127,6 @@ check_status \
 
 echo
 echo "========================================"
-echo " ✅ TODOS OS $TEST_NUMBER TESTES QUIZZES/RANKING PASSARAM"
+echo " [PASS] TODOS OS $TEST_NUMBER TESTES QUIZZES/RANKING PASSARAM"
 echo "========================================"
 echo

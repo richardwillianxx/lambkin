@@ -35,9 +35,9 @@ check_status() {
   NAME="$3"
 
   if [ "$EXPECTED" = "$ACTUAL" ]; then
-    echo "✅ $NAME"
+    echo "[PASS] $NAME"
   else
-    echo "❌ $NAME"
+    echo "[FAIL] $NAME"
     echo "Esperado: HTTP $EXPECTED"
     echo "Recebido: HTTP $ACTUAL"
     echo
@@ -173,7 +173,7 @@ VALUES (
 
 SQL
 
-echo "✅ Usuário de teste criado"
+echo "[PASS] Usuário de teste criado"
 echo
 
 # ------------------------------------------------------------
@@ -478,6 +478,6 @@ check_status 200 "$STATUS" "18. Nova sessão autenticada funciona"
 
 echo
 echo "========================================"
-echo " ✅ TODOS OS TESTES DE AUTH PASSARAM"
+echo " [PASS] TODOS OS TESTES DE AUTH PASSARAM"
 echo "========================================"
 echo
