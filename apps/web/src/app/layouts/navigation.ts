@@ -11,6 +11,7 @@ import {
   ScrollText,
   ShieldCheck,
   Trophy,
+  UserPlus,
   UserCog,
   Vote,
   Users,
@@ -24,7 +25,7 @@ export type NavItem = {
   /** Ativo só na rota exata. */
   end?: boolean;
   /** Qual contador mostrar ao lado do item. */
-  badge?: "notifications" | "reports";
+  badge?: "notifications" | "reports" | "invites";
 };
 
 export const mainNavigation: NavItem[] = [
@@ -47,6 +48,7 @@ export const adminNavigation: NavItem[] = [
   { label: "Visão geral", to: "/admin", icon: LayoutDashboard, end: true },
   { label: "Pessoas", to: "/admin/people", icon: Users },
   { label: "Contas", to: "/admin/users", icon: UserCog },
+  { label: "Convites", to: "/admin/invites", icon: UserPlus, badge: "invites" },
   { label: "Congregações", to: "/admin/congregations", icon: Building2 },
   {
     label: "Autorizações",

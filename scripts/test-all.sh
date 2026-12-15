@@ -108,6 +108,10 @@ run_test \
   "test-pagination.sh" \
   "PAGINAÇÃO"
 
+run_test \
+  "test-invites.sh" \
+  "CONVITES"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

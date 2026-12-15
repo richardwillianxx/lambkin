@@ -10,6 +10,7 @@ import { apiRateLimit, RATE_LIMIT_TTL_MS } from './common/throttle';
 import { CongregationsModule } from './congregations/congregations.module';
 import { EventsModule } from './events/events.module';
 import { HealthController } from './health.controller';
+import { InvitesModule } from './invites/invites.module';
 import { MeModule } from './me/me.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { NotificationsApiModule } from './notifications/notifications-api.module';
@@ -40,6 +41,7 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     BirthdaysModule,
     CongregationsModule,
     EventsModule,
+    InvitesModule,
     MeModule,
     ModerationModule,
     NotificationsApiModule,

@@ -18,6 +18,8 @@ export const NotificationType = {
   EVENT_REMINDER_HOUR: 'EVENT_REMINDER_HOUR',
   /** Nova enquete na sua congregação. */
   POLL_CREATED: 'POLL_CREATED',
+  /** (Admins) Alguém se cadastrou por um convite e aguarda aprovação. */
+  INVITE_REQUEST: 'INVITE_REQUEST',
   /** (Admins) Chegou uma denúncia nova. */
   REPORT_CREATED: 'REPORT_CREATED',
 } as const;
@@ -27,7 +29,7 @@ export type NotificationTypeValue =
 
 /** Para onde a notificação leva: o web monta o link a partir disto. */
 export type NotificationEntity =
-  'post' | 'quiz' | 'report' | 'person' | 'event' | 'poll';
+  'post' | 'quiz' | 'report' | 'person' | 'event' | 'poll' | 'invite_request';
 
 export interface NotifyInput {
   userId: number;
