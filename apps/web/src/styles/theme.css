@@ -1,47 +1,60 @@
+/*
+ * Lambkin — design tokens
+ *
+ * Duas dimensões independentes, aplicadas no <html>:
+ *   data-theme="light" | "dark"            → cores
+ *   data-experience="standard" | "child"   → forma, tamanho e densidade
+ *
+ * Os nomes no padrão shadcn (background, card, primary, muted...) continuam
+ * existindo para não quebrar os componentes de components/ui. Os tokens da
+ * nova identidade (surface-subtle, text-secondary, border-strong...) ficam
+ * disponíveis ao lado deles.
+ */
+
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
+  /* shadcn */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
   --color-primary-soft: var(--primary-soft);
-
+  --color-primary-soft-hover: var(--primary-soft-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
-
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  /* Lambkin */
   --color-surface: var(--surface);
-  --color-surface-soft: var(--surface-soft);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-soft: var(--surface-subtle); /* alias legado */
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border-strong: var(--border-strong);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
 
+  /* Escala da marca (azul) */
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);
   --color-brand-200: var(--brand-200);
@@ -58,17 +71,69 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-sm: calc(var(--radius) - 0.25rem);
-  --radius-md: calc(var(--radius) - 0.125rem);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 0.25rem);
-  --radius-2xl: calc(var(--radius) + 0.5rem);
+  /* Radius — controlado pela experiência */
+  --radius-sm: var(--radius-xs-value);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card-sm);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card-lg);
+  --radius-3xl: var(--radius-card-xl);
+
+  --shadow-card: var(--shadow-card-value);
+  --shadow-card-hover: var(--shadow-card-hover-value);
 }
 
-:root {
-  /*
-   * Lambkin Brand
-   */
+/* ------------------------------------------------------------------ */
+/* Standard Light (padrão) — identidade azul original do Lambkin       */
+/* ------------------------------------------------------------------ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f7f9fd;
+  --foreground: #202a39;
+
+  --surface: #ffffff;
+  --surface-subtle: #eef3fa;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+
+  --primary: #638ecb;
+  --primary-foreground: #ffffff;
+  --primary-hover: #557fbd;
+  --primary-active: #395886;
+  --primary-soft: #e4ecf8;
+  --primary-soft-hover: #d5deef;
+
+  --secondary: #d5deef;
+  --secondary-foreground: #2d466c;
+
+  --muted: #e8eef7;
+  --muted-foreground: #657185;
+  --text-secondary: #657185;
+  --text-muted: #7d8799;
+
+  --accent: #b1c9ef;
+  --accent-foreground: #263f63;
+
+  --highlight: #c9a66b;
+  --highlight-foreground: #2b2416;
+
+  --destructive: #b95454;
+  --destructive-foreground: #ffffff;
+  --success: #4f7865;
+  --success-foreground: #ffffff;
+  --warning: #a87536;
+  --warning-foreground: #ffffff;
+
+  --border: #d6e0ef;
+  --border-strong: #c3d0e3;
+  --input: #cbd8e9;
+  --ring: #638ecb;
+
   --brand-50: #f0f3fa;
   --brand-100: #d5deef;
   --brand-200: #b1c9ef;
@@ -76,93 +141,118 @@
   --brand-400: #638ecb;
   --brand-500: #395886;
 
-  /*
-   * Application surfaces
-   */
-  --background: #f7f9fd;
-  --foreground: #202a39;
-
-  --surface: #ffffff;
-  --surface-soft: #eef3fa;
-
-  --card: #ffffff;
-  --card-foreground: #202a39;
-
-  --popover: #ffffff;
-  --popover-foreground: #202a39;
-
-  /*
-   * Primary actions
-   */
-  --primary: #638ecb;
-  --primary-foreground: #ffffff;
-
-  --primary-hover: #557fbd;
-  --primary-active: #395886;
-  --primary-soft: #e4ecf8;
-
-  /*
-   * Secondary actions
-   */
-  --secondary: #d5deef;
-  --secondary-foreground: #2d466c;
-
-  /*
-   * Neutral states
-   */
-  --muted: #e8eef7;
-  --muted-foreground: #657185;
-
-  /*
-   * Highlight
-   */
-  --accent: #b1c9ef;
-  --accent-foreground: #263f63;
-
-  /*
-   * Feedback
-   */
-  --destructive: #b95454;
-  --destructive-foreground: #ffffff;
-
-  --success: #4f7865;
-  --success-foreground: #ffffff;
-
-  --warning: #a87536;
-  --warning-foreground: #ffffff;
-
-  /*
-   * Controls
-   */
-  --border: #d6e0ef;
-  --input: #cbd8e9;
-  --ring: #638ecb;
-
-  /*
-   * Shape
-   */
-  --radius: 0.875rem;
-
-  /*
-   * Shadows
-   */
-  --shadow-card: 0 1px 2px rgb(38 63 99 / 4%), 0 8px 24px rgb(38 63 99 / 5%);
-
-  --shadow-card-hover:
-    0 2px 4px rgb(38 63 99 / 5%), 0 12px 32px rgb(38 63 99 / 8%);
-
-  /*
-   * Sidebar
-   */
   --sidebar: #f8fafd;
   --sidebar-foreground: #36445a;
-
   --sidebar-primary: #395886;
   --sidebar-primary-foreground: #ffffff;
-
   --sidebar-accent: #e8eef7;
   --sidebar-accent-foreground: #2d466c;
-
   --sidebar-border: #dce5f1;
   --sidebar-ring: #638ecb;
+
+  --shadow-card-value: 0 1px 2px rgb(38 63 99 / 4%), 0 8px 24px rgb(38 63 99 / 5%);
+  --shadow-card-hover-value: 0 2px 4px rgb(38 63 99 / 5%), 0 12px 32px rgb(38 63 99 / 8%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Standard Dark — mesma identidade azul, adaptada para fundo escuro   */
+/* ------------------------------------------------------------------ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #0f141c;
+  --foreground: #eef2f8;
+
+  --surface: #161d28;
+  --surface-subtle: #1c2532;
+
+  --primary: #8aaee0;
+  --primary-foreground: #0f1a2b;
+  --primary-hover: #a3c0e8;
+  --primary-active: #b1c9ef;
+  --primary-soft: #1f2d44;
+  --primary-soft-hover: #263752;
+
+  --secondary: #1f2d44;
+  --secondary-foreground: #c6d6ef;
+
+  --muted: #1c2532;
+  --muted-foreground: #b4bfd0;
+  --text-secondary: #b4bfd0;
+  --text-muted: #8a96a8;
+
+  --accent: #263752;
+  --accent-foreground: #c6d6ef;
+
+  --highlight: #d2b477;
+  --highlight-foreground: #1d1810;
+
+  --destructive: #e07b7b;
+  --destructive-foreground: #1f0f0f;
+  --success: #7db59b;
+  --success-foreground: #0f1a15;
+  --warning: #d4a45d;
+  --warning-foreground: #1d1608;
+
+  --border: #283345;
+  --border-strong: #36435a;
+  --input: #36435a;
+  --ring: #8aaee0;
+
+  --brand-50: #182233;
+  --brand-100: #1f2d44;
+  --brand-200: #2d4266;
+  --brand-300: #4c6fa3;
+  --brand-400: #8aaee0;
+  --brand-500: #b1c9ef;
+
+  --sidebar: #121822;
+  --sidebar-foreground: #c3cddb;
+  --sidebar-primary: #8aaee0;
+  --sidebar-primary-foreground: #0f1a2b;
+  --sidebar-accent: #1f2d44;
+  --sidebar-accent-foreground: #a3c0e8;
+  --sidebar-border: #283345;
+  --sidebar-ring: #8aaee0;
+
+  --shadow-card-value: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-card-hover-value: 0 2px 4px rgb(0 0 0 / 35%), 0 12px 32px rgb(0 0 0 / 30%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Experiência: Standard (padrão)                                      */
+/* ------------------------------------------------------------------ */
+:root,
+[data-experience="standard"] {
+  --radius: 1rem;
+  --radius-xs-value: 8px;
+  --radius-control: 10px;
+  --radius-card-sm: 12px;
+  --radius-card: 16px;
+  --radius-card-lg: 20px;
+  --radius-card-xl: 24px;
+
+  --control-height: 2.75rem; /* 44px */
+  --control-height-sm: 2.5rem; /* 40px */
+  --icon-size: 18px;
+  --density: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Experiência: Child / Modo Jovem                                     */
+/* Só apresentação. Nunca usar como regra de permissão.                */
+/* ------------------------------------------------------------------ */
+[data-experience="child"] {
+  --radius: 1.25rem;
+  --radius-xs-value: 10px;
+  --radius-control: 14px;
+  --radius-card-sm: 16px;
+  --radius-card: 20px;
+  --radius-card-lg: 24px;
+  --radius-card-xl: 28px;
+
+  --control-height: 3rem; /* 48px */
+  --control-height-sm: 2.75rem; /* 44px */
+  --icon-size: 22px;
+  --density: 1.25;
 }

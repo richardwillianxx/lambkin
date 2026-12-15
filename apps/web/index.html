@@ -1,10 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR" data-theme="light" data-experience="standard">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <title>Lambkin</title>
+    <script>
+      // Aplica tema/experiência antes do React montar, para não piscar.
+      // Mesma chave de src/lib/appearance/appearance.ts.
+      (function () {
+        var theme = "SYSTEM";
+        var experience = "STANDARD";
+        try {
+          var saved = JSON.parse(localStorage.getItem("lambkin.appearance") || "{}");
+          if (saved.themeMode) theme = saved.themeMode;
+          if (saved.experienceMode) experience = saved.experienceMode;
+        } catch (e) {}
+        var dark =
+          theme === "DARK" ||
+          (theme === "SYSTEM" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var root = document.documentElement;
+        root.dataset.theme = dark ? "dark" : "light";
+        root.dataset.experience = experience === "CHILD" ? "child" : "standard";
+        root.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
