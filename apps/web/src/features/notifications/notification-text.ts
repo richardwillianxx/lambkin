@@ -12,9 +12,11 @@ export function describeNotification(notification: AppNotification): {
       ? `/posts/${notification.entityId}`
       : notification.entityType === "quiz" && notification.entityId
         ? `/quizzes/${notification.entityId}`
-        : notification.entityType === "report"
-          ? "/admin/moderation"
-          : null;
+        : notification.entityType === "event" && notification.entityId
+          ? `/agenda/${notification.entityId}`
+          : notification.entityType === "report"
+            ? "/admin/moderation"
+            : null;
 
   switch (notification.type) {
     case "POST_COMMENT":
@@ -36,6 +38,10 @@ export function describeNotification(notification: AppNotification): {
         title: `Hoje é aniversário de ${notification.preview ?? "alguém da congregação"} 🎉`,
         link: "/feed",
       };
+    case "EVENT_REMINDER_DAY":
+      return { title: "Lembrete da agenda", link };
+    case "EVENT_REMINDER_HOUR":
+      return { title: "Começa em 1 hora", link };
     case "REPORT_CREATED":
       return { title: `${who} enviou uma denúncia`, link };
     default:

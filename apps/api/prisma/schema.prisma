@@ -38,6 +38,7 @@ model congregations {
   status        String          @default("A") @db.Char(1)
   created_at    DateTime        @default(now())
   updated_at    DateTime        @default(now())
+  events        events[]
   people        people[]
   posts         posts[]
   quiz_attempts quiz_attempts[]
@@ -360,6 +361,7 @@ model users {
   media                  media[]
   notifications          notifications[]   @relation("notifications_user")
   caused_notifications   notifications[]   @relation("notifications_actor")
+  events                 events[]
   post_comments          post_comments[]
   post_reactions         post_reactions[]
   posts                  posts[]           @relation("posts_author")
@@ -499,4 +501,62 @@ enum content_reports_report_status {
   PENDING
   HIDDEN
   KEPT
+}
+
+/// Agenda da congregação (evento único ou repetido).
+model events {
+  id                 Int               @id @default(autoincrement()) @db.UnsignedInt
+  congregation_id    Int               @db.UnsignedInt
+  created_by_user_id Int               @db.UnsignedInt
+  title              String            @db.VarChar(150)
+  description        String?           @db.Text
+  location           String?           @db.VarChar(150)
+  category           events_category   @default(OTHER)
+  starts_at          DateTime
+  duration_minutes   Int?              @db.UnsignedSmallInt
+  recurrence         events_recurrence @default(NONE)
+  recurrence_until   DateTime?         @db.Date
+  status             String            @default("A") @db.Char(1)
+  created_at         DateTime          @default(now())
+  updated_at         DateTime          @default(now())
+  congregations      congregations     @relation(fields: [congregation_id], references: [id], onUpdate: Restrict, map: "fk_events_congregation")
+  users              users             @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_events_created_by")
+  event_reminders    event_reminders[]
+
+  @@index([congregation_id, status, starts_at], map: "idx_events_congregation_status_start")
+  @@index([status, recurrence], map: "idx_events_status_recurrence")
+  @@index([created_by_user_id], map: "fk_events_created_by")
+}
+
+/// Lembretes já enviados por ocorrência (evita repetição).
+model event_reminders {
+  id               Int                  @id @default(autoincrement()) @db.UnsignedInt
+  event_id         Int                  @db.UnsignedInt
+  occurrence_start DateTime
+  kind             event_reminders_kind
+  sent_at          DateTime             @default(now())
+  events           events               @relation(fields: [event_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_event_reminders_event")
+
+  @@unique([event_id, occurrence_start, kind], map: "uq_event_reminders_occurrence")
+}
+
+enum events_category {
+  WORSHIP
+  REHEARSAL
+  MEETING
+  YOUTH
+  CHILDREN
+  OTHER
+}
+
+enum events_recurrence {
+  NONE
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum event_reminders_kind {
+  DAY
+  HOUR
 }

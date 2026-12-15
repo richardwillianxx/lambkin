@@ -12,6 +12,10 @@ export const NotificationType = {
   PINNED_NOTICE: 'PINNED_NOTICE',
   /** Hoje é aniversário de alguém da sua congregação. */
   BIRTHDAY: 'BIRTHDAY',
+  /** Lembrete de evento da agenda (até 24 h antes). */
+  EVENT_REMINDER_DAY: 'EVENT_REMINDER_DAY',
+  /** Lembrete de evento da agenda (1 hora antes). */
+  EVENT_REMINDER_HOUR: 'EVENT_REMINDER_HOUR',
   /** (Admins) Chegou uma denúncia nova. */
   REPORT_CREATED: 'REPORT_CREATED',
 } as const;
@@ -20,7 +24,8 @@ export type NotificationTypeValue =
   (typeof NotificationType)[keyof typeof NotificationType];
 
 /** Para onde a notificação leva: o web monta o link a partir disto. */
-export type NotificationEntity = 'post' | 'quiz' | 'report' | 'person';
+export type NotificationEntity =
+  'post' | 'quiz' | 'report' | 'person' | 'event';
 
 export interface NotifyInput {
   userId: number;

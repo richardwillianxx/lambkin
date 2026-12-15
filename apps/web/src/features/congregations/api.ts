@@ -7,11 +7,12 @@ export const congregationKeys = {
   all: ["congregations"] as const,
 };
 
-export function useCongregations() {
+export function useCongregations(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: congregationKeys.all,
     queryFn: () => api<Congregation[]>("/congregations"),
     staleTime: 5 * 60_000,
+    enabled: options.enabled ?? true,
   });
 }
 

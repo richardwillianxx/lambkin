@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePinnedPosts } from "@/features/posts/api";
+import { NextEventCard } from "@/features/agenda/components/next-event-card";
 import { BirthdayTodayBanner } from "@/features/birthdays/components/birthday-today-banner";
 import { BirthdaysCard } from "@/features/birthdays/components/birthdays-card";
 import { FeedList } from "@/features/posts/components/feed-list";
@@ -74,6 +75,7 @@ export function FeedPage() {
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Na sua comunidade
           </p>
+          <NextEventCard />
           <NextRecitativeCard />
           <RankingCard />
           <BirthdaysCard />

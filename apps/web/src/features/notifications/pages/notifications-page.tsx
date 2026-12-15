@@ -2,6 +2,7 @@ import {
   Bell,
   CheckCheck,
   Cake,
+  CalendarClock,
   CircleHelp,
   Flag,
   Heart,
@@ -37,6 +38,8 @@ const icons: Record<NotificationType, LucideIcon> = {
   REPORT_CREATED: Flag,
   PINNED_NOTICE: Pin,
   BIRTHDAY: Cake,
+  EVENT_REMINDER_DAY: CalendarClock,
+  EVENT_REMINDER_HOUR: CalendarClock,
 };
 
 export function NotificationsPage() {

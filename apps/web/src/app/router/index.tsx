@@ -105,6 +105,34 @@ export const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               {
+                path: "/agenda",
+                ...page(
+                  () => import("@/features/agenda/pages/agenda-page"),
+                  "AgendaPage",
+                ),
+              },
+              {
+                path: "/agenda/new",
+                ...page(
+                  () => import("@/features/agenda/pages/event-form-page"),
+                  "NewEventPage",
+                ),
+              },
+              {
+                path: "/agenda/:eventId",
+                ...page(
+                  () => import("@/features/agenda/pages/event-details-page"),
+                  "EventDetailsPage",
+                ),
+              },
+              {
+                path: "/agenda/:eventId/edit",
+                ...page(
+                  () => import("@/features/agenda/pages/event-form-page"),
+                  "EditEventPage",
+                ),
+              },
+              {
                 path: "/notifications",
                 ...page(
                   () =>
