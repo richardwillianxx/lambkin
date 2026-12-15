@@ -1,5 +1,6 @@
 import {
   IsEnum,
+  IsOptional,
   IsNotEmpty,
   IsString,
   MaxLength,
@@ -13,8 +14,10 @@ export class VerifyAccountDto {
   @MaxLength(80)
   username!: string;
 
+  /** Opcional: o único canal é e-mail. Mantido por compatibilidade. */
+  @IsOptional()
   @IsEnum(VerificationChannel)
-  channel!: VerificationChannel;
+  channel?: VerificationChannel;
 
   @IsString()
   @Matches(/^\d{6}$/)
@@ -27,6 +30,8 @@ export class ResendVerificationDto {
   @MaxLength(80)
   username!: string;
 
+  /** Opcional: o único canal é e-mail. Mantido por compatibilidade. */
+  @IsOptional()
   @IsEnum(VerificationChannel)
-  channel!: VerificationChannel;
+  channel?: VerificationChannel;
 }

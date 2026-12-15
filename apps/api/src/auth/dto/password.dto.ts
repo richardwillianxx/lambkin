@@ -1,5 +1,6 @@
 import {
   IsEnum,
+  IsOptional,
   IsNotEmpty,
   MaxLength,
   IsString,
@@ -14,8 +15,10 @@ export class ForgotPasswordDto {
   @MaxLength(80)
   username!: string;
 
+  /** Opcional: o único canal é e-mail. Mantido por compatibilidade. */
+  @IsOptional()
   @IsEnum(VerificationChannel)
-  channel!: VerificationChannel;
+  channel?: VerificationChannel;
 }
 
 export class ResetPasswordDto {

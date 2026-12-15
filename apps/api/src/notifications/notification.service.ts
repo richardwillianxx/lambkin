@@ -11,9 +11,9 @@ export type CodeDeliveryResult = {
 /**
  * Entrega de códigos de verificação e recuperação.
  *
- * - E-mail: SMTP configurado por SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD/SMTP_FROM.
- * - WhatsApp: ainda sem provedor. O código não é entregue (só aparece como
- *   developmentCode fora de produção). Implementar aqui quando houver provedor.
+ * Só por e-mail: SMTP configurado por SMTP_HOST/SMTP_PORT/SMTP_USER/
+ * SMTP_PASSWORD/SMTP_FROM. Sem SMTP o código não é entregue (fora de produção
+ * ele volta como developmentCode). WhatsApp ficou fora desta versão.
  */
 @Injectable()
 export class NotificationService {
@@ -48,19 +48,11 @@ export class NotificationService {
   }
 
   async sendCode(input: {
-    channel: 'EMAIL' | 'WHATSAPP';
     to: string;
     code: string;
     purpose: CodePurpose;
     recipientName: string;
   }): Promise<CodeDeliveryResult> {
-    if (input.channel === 'WHATSAPP') {
-      this.logger.warn(
-        'Envio por WhatsApp ainda não possui provedor configurado. Código não entregue.',
-      );
-      return { delivered: false };
-    }
-
     if (!this.transporter) {
       this.logger.warn(
         'SMTP não configurado (SMTP_HOST). Código de e-mail não entregue.',

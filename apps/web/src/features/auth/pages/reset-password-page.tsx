@@ -15,7 +15,7 @@ import {
 } from "@/features/auth/components/auth-shell";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { api, getErrorMessage } from "@/lib/api/client";
-import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
+import type { CodeResponse } from "@/lib/api/types";
 
 const schema = z
   .object({
@@ -33,7 +33,6 @@ const schema = z
 
 type ResetState = {
   username: string;
-  channel: VerificationChannel;
   developmentCode?: string;
 };
 
@@ -81,7 +80,7 @@ export function ResetPasswordPage() {
       const response = await api<CodeResponse>("/auth/password/forgot", {
         method: "POST",
         auth: false,
-        body: { username: state!.username, channel: state!.channel },
+        body: { username: state!.username },
       });
       setDevCode(response.developmentCode);
       cooldown.start();
@@ -102,7 +101,7 @@ export function ResetPasswordPage() {
         <>
           Se a conta{" "}
           <strong className="text-foreground">{state.username}</strong> tiver{" "}
-          {state.channel === "EMAIL" ? "e-mail" : "WhatsApp"} cadastrado,
+          e-mail cadastrado,
           enviamos um código de 6 dígitos. Ele vale por 10 minutos.
         </>
       }

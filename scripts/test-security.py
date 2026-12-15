@@ -252,8 +252,11 @@ status, body, _ = request("POST", "/auth/password/reset", body={"username": "sec
 expect(status, 400, "10. O mesmo código não funciona duas vezes", body)
 
 mysql("UPDATE user_tokens SET created_at = NOW(3) - INTERVAL 2 MINUTE WHERE user_id = (SELECT id FROM users WHERE username = 'sec_reset')")
-status, body, _ = request("POST", "/auth/password/forgot", body={"username": "sec_reset", "channel": "EMAIL"})
-check("developmentCode" in body, "11. Depois do intervalo, novo código é gerado", body)
+status, body, _ = request("POST", "/auth/password/forgot", body={"username": "sec_reset", "channel": "WHATSAPP"})
+expect(status, 400, "11a. WhatsApp não é mais canal de código", body)
+
+status, body, _ = request("POST", "/auth/password/forgot", body={"username": "sec_reset"})
+check("developmentCode" in body, "11. Depois do intervalo, novo código é gerado (canal opcional: e-mail)", body)
 CODE2 = body["developmentCode"]
 WRONG = "000000" if CODE2 != "000000" else "111111"
 

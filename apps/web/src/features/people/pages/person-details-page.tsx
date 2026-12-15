@@ -34,7 +34,7 @@ import {
   useUnlinkGuardian,
   useUpdateAccount,
 } from "@/features/people/api";
-import type { PersonDetail, VerificationChannel } from "@/lib/api/types";
+import type { PersonDetail, ContactChannel } from "@/lib/api/types";
 import {
   formatDate,
   formatDateTime,
@@ -92,7 +92,7 @@ function PersonDetails({ person }: { person: PersonDetail }) {
     onSuccess: () => toast.success(message),
   });
 
-  function verifyChannel(): VerificationChannel | null {
+  function verifyChannel(): ContactChannel | null {
     if (person.email) return "EMAIL";
     if (person.whatsapp) return "WHATSAPP";
     return null;

@@ -13,7 +13,15 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { VerificationChannel } from '../../auth/auth.types';
+
+/**
+ * Contato que o admin conferiu pessoalmente na confirmação manual.
+ * (Diferente do canal de códigos automáticos, que é só e-mail.)
+ */
+export enum ContactChannel {
+  EMAIL = 'EMAIL',
+  WHATSAPP = 'WHATSAPP',
+}
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,80}$/;
 const USERNAME_MESSAGE =
@@ -66,8 +74,8 @@ export class ResetUserPasswordDto {
 }
 
 export class MarkVerifiedDto {
-  @IsEnum(VerificationChannel)
-  channel!: VerificationChannel;
+  @IsEnum(ContactChannel)
+  channel!: ContactChannel;
 }
 
 export class ListUsersQueryDto {

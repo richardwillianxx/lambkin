@@ -16,7 +16,7 @@ import type {
   PersonPayload,
   PersonRole,
   RecordStatus,
-  VerificationChannel,
+  ContactChannel,
 } from "@/lib/api/types";
 
 export type PeopleFilters = {
@@ -168,7 +168,7 @@ export function useMarkAccountVerified() {
       channel,
     }: {
       personId: number;
-      channel: VerificationChannel;
+      channel: ContactChannel;
     }) =>
       api<MessageResponse>(`/people/${personId}/account/verify`, {
         method: "POST",

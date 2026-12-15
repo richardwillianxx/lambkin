@@ -9,9 +9,8 @@ import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthShell } from "@/features/auth/components/auth-shell";
-import { ChannelPicker } from "@/features/auth/components/channel-picker";
 import { api, getErrorMessage } from "@/lib/api/client";
-import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
+import type { CodeResponse } from "@/lib/api/types";
 
 const schema = z.object({
   username: z.string().trim().min(1, "Informe seu usuário."),
@@ -19,7 +18,6 @@ const schema = z.object({
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
-  const [channel, setChannel] = useState<VerificationChannel>("EMAIL");
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -34,10 +32,10 @@ export function ForgotPasswordPage() {
       const response = await api<CodeResponse>("/auth/password/forgot", {
         method: "POST",
         auth: false,
-        body: { username, channel },
+        body: { username },
       });
       navigate("/auth/reset-password", {
-        state: { username, channel, developmentCode: response.developmentCode },
+        state: { username, developmentCode: response.developmentCode },
       });
     } catch (caught) {
       setError(getErrorMessage(caught));
@@ -48,7 +46,7 @@ export function ForgotPasswordPage() {
     <AuthShell
       icon={KeyRound}
       title="Recuperar senha"
-      description="Informe seu usuário e escolha onde receber o código. Ele vai para o contato cadastrado na sua conta."
+      description="Informe seu usuário. O código vai para o e-mail cadastrado na sua conta. Sem e-mail, peça para a administração redefinir sua senha."
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <FormField
@@ -65,10 +63,6 @@ export function ForgotPasswordPage() {
             className="h-11"
             {...register("username")}
           />
-        </FormField>
-
-        <FormField label="Receber código por">
-          <ChannelPicker value={channel} onChange={setChannel} />
         </FormField>
 
         {error && (

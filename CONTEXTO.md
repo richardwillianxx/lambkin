@@ -152,7 +152,9 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 5. ~~"Minhas curtidas" no perfil~~ (feito)
 6. ~~Ficha de recitativo~~ (feito): versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
 7. ~~Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões~~ (feito)
-8. Depois: código por WhatsApp (escolher provedor), landing page, presença (a definir)
+8. ~~Código por WhatsApp~~: **fora desta versão** (15/12/2026). Códigos só por e-mail; WhatsApp fica só como contato.
+9. Seção **Vídeos** (YouTube) e **designs de ficha** cadastráveis: ver seção 0.10.
+10. Depois: landing page. Presença **não** vai existir.
 
 ---
 
@@ -232,7 +234,7 @@ O frontend deixou de ser demonstração: **todas as telas usam a API real**, com
 | Sessão | `/auth/login`, `/auth/refresh` e `/auth/me` retornam `fullName`, `gender`, `birthDate` e `congregation`. Login de conta não verificada responde `code: "ACCOUNT_NOT_VERIFIED"`. |
 | Admin no token | O guard sobrescreve `isSystemAdmin` com o valor do banco a cada requisição (item 8.16 resolvido). |
 | Rate limit | `@nestjs/throttler`: 300/min geral; login, códigos, reset e troca de senha com `AUTH_RATE_LIMIT` (10/min em produção, 100/min fora). |
-| Códigos | `NotificationService`: e-mail via SMTP (`SMTP_*`). WhatsApp ainda sem provedor (ponto de extensão no mesmo serviço). |
+| Códigos | `NotificationService`: só e-mail via SMTP (`SMTP_*`). O campo `channel` das rotas de código é opcional e só aceita `EMAIL`. Quem só tem WhatsApp é confirmado manualmente pelo admin. |
 | Congregações | `GET/POST/PATCH /congregations` (escrita só admin; usuário comum vê só ativas). |
 | Perfil | `GET/PATCH /me` (contatos e endereço), `GET /me/dependents`, `POST /me/password` (mantém a sessão atual e encerra as outras). |
 | Pessoas | `GET /people` e `GET /people/:id` agora **só admin** (item 8.19). Filtros `search`, `congregationId`, `role`, `status`. `PATCH` aceita `status`; inativar encerra sessões. Detalhe traz responsáveis com nome, dependentes e autorização de imagem. |
@@ -268,7 +270,7 @@ O frontend deixou de ser demonstração: **todas as telas usam a API real**, com
 
 ### Pendências conhecidas
 
-- Provedor de **WhatsApp** para códigos.
+- ~~Provedor de WhatsApp para códigos~~: retirado desta versão (só e-mail).
 - **CORS do bucket S3** liberando `PUT`/`GET` para a origem do app (necessário para o upload pelo navegador).
 - Marcar pessoas em mídias e aplicar a autorização de imagem automaticamente.
 - Paginação nas listas administrativas (hoje carregam tudo; adequado para centenas de registros).
