@@ -8,6 +8,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { AuditService } from '../admin-audit/audit.service';
+import { getRequestIp, getRequestUserAgent } from '../common/request-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { authUserInclude, buildAuthUserResponse } from './auth-user';
 import { AccessTokenPayload } from './auth.types';
@@ -101,6 +102,9 @@ export class AuthService implements OnModuleInit {
         refresh_token_hash: hashRefreshToken(refreshToken),
         expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
         status: 'A',
+        user_agent: getRequestUserAgent(),
+        ip_address: getRequestIp(),
+        last_used_at: new Date(),
       },
     });
 
@@ -171,6 +175,9 @@ export class AuthService implements OnModuleInit {
       data: {
         refresh_token_hash: hashRefreshToken(newRefreshToken),
         expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+        user_agent: getRequestUserAgent(),
+        ip_address: getRequestIp(),
+        last_used_at: new Date(),
       },
     });
 

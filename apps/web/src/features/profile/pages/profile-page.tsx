@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMyProfile } from "@/features/profile/api";
 import { LikedList } from "@/features/posts/components/liked-list";
+import { SessionsCard } from "@/features/profile/components/sessions-card";
 import { ImageAuthorizationCard } from "@/features/profile/components/image-authorization-card";
 import { cn } from "@/lib/utils";
 import { FeedList } from "@/features/posts/components/feed-list";
@@ -195,6 +196,10 @@ export function ProfilePage() {
 
         <div className="lg:col-span-2">
           <ImageAuthorizationCard profile={profile.data} />
+        </div>
+
+        <div className="lg:col-span-2">
+          <SessionsCard />
         </div>
       </div>
 
