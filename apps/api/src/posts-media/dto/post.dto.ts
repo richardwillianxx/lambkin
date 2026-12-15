@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsISO8601,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -46,4 +47,10 @@ export class ListPostsQueryDto {
   @IsInt()
   @Min(1)
   authorUserId?: number;
+}
+
+export class PinPostDto {
+  /** Até quando o aviso fica no topo (data/hora ISO). Máximo 30 dias. */
+  @IsISO8601({ strict: true })
+  until!: string;
 }

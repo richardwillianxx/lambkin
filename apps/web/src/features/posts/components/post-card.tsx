@@ -1,4 +1,4 @@
-import { Building2, MessageCircle } from "lucide-react";
+import { Building2, MessageCircle, Pin } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -6,10 +6,12 @@ import { useAuth } from "@/app/providers/use-auth";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { PostActionsMenu } from "@/features/posts/components/post-actions-menu";
+import { hasPostActions } from "@/features/posts/post-actions";
 import { PostMediaGrid } from "@/features/posts/components/post-media-grid";
 import { ReactionBar } from "@/features/posts/components/reaction-bar";
 import type { Post } from "@/lib/api/types";
-import { formatRelative } from "@/lib/format";
+import { formatRelative, formatShortDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const COLLAPSE_AT = 280;
 
@@ -50,16 +52,33 @@ export function PostAuthor({ post }: { post: Post }) {
   );
 }
 
-export function PostCard({ post }: { post: Post }) {
+export function PostCard({
+  post,
+  pinned = false,
+}: {
+  post: Post;
+  /** Mostrado na área de avisos fixados (destaque e data). */
+  pinned?: boolean;
+}) {
   const { user } = useAuth();
-  const canReport = user?.id !== post.author_user_id;
   const caption = post.caption ?? "";
   const long = caption.length > COLLAPSE_AT;
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <Card className="overflow-hidden border-border/80 py-0 shadow-[var(--shadow-card)]">
+    <Card
+      className={cn(
+        "overflow-hidden border-border/80 py-0 shadow-[var(--shadow-card)]",
+        pinned && "border-primary/40 ring-1 ring-primary/15",
+      )}
+    >
       <CardContent className="p-0">
+        {pinned && post.pinnedUntil && (
+          <div className="flex items-center gap-2 border-b border-primary/15 bg-primary-soft px-5 py-2 text-xs font-medium text-primary">
+            <Pin className="size-3.5" />
+            Aviso fixado · até {formatShortDate(post.pinnedUntil)}
+          </div>
+        )}
         <div className="flex items-start justify-between gap-3 p-5 pb-3">
           <Link
             to={`/posts/${post.id}`}
@@ -67,12 +86,8 @@ export function PostCard({ post }: { post: Post }) {
           >
             <PostAuthor post={post} />
           </Link>
-          {(post.canManage || canReport) && (
-            <PostActionsMenu
-              postId={post.id}
-              canManage={post.canManage}
-              canReport={canReport}
-            />
+          {hasPostActions(post, user?.id) && (
+            <PostActionsMenu post={post} viewerId={user?.id} />
           )}
         </div>
 

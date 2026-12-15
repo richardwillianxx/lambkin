@@ -6,7 +6,9 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePinnedPosts } from "@/features/posts/api";
 import { FeedList } from "@/features/posts/components/feed-list";
+import { PostCard } from "@/features/posts/components/post-card";
 import { useQuizzes } from "@/features/quizzes/api";
 import { useGeneralRanking } from "@/features/ranking/api";
 import { useRecitatives } from "@/features/recitatives/api";
@@ -56,6 +58,8 @@ export function FeedPage() {
           </Card>
         </Link>
 
+        <PinnedNotices />
+
         <QuizHighlight />
 
         <FeedList />
@@ -71,6 +75,21 @@ export function FeedPage() {
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Avisos fixados pela congregação, sempre no topo até a data escolhida. */
+function PinnedNotices() {
+  const pinned = usePinnedPosts();
+
+  if (!pinned.data?.length) return null;
+
+  return (
+    <section aria-label="Avisos fixados" className="mb-6 space-y-4">
+      {pinned.data.map((post) => (
+        <PostCard key={post.id} post={post} pinned />
+      ))}
+    </section>
   );
 }
 

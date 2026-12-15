@@ -76,6 +76,10 @@ run_test \
   "test-social.sh" \
   "COMENTÁRIOS / SININHO / MODERAÇÃO"
 
+run_test \
+  "test-pinned.sh" \
+  "AVISOS FIXADOS"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

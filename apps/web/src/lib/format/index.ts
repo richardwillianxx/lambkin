@@ -60,6 +60,12 @@ export function formatRelative(value: string | Date) {
   return format(date, "dd/MM/yyyy");
 }
 
+/** "18/12" (data e hora ISO, no fuso local). */
+export function formatShortDate(value: string | Date) {
+  const date = toDate(value);
+  return date ? format(date, "dd/MM") : "—";
+}
+
 export function formatDayMonth(value: string) {
   const date = parseDateOnly(value);
   return {

@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CommentSection } from "@/features/comments/components/comment-section";
 import { usePost } from "@/features/posts/api";
 import { PostActionsMenu } from "@/features/posts/components/post-actions-menu";
+import { hasPostActions } from "@/features/posts/post-actions";
 import { PostAuthor } from "@/features/posts/components/post-card";
 import { PostMediaGrid } from "@/features/posts/components/post-media-grid";
 import { ReactionBar } from "@/features/posts/components/reaction-bar";
@@ -43,12 +44,10 @@ export function PostDetailsPage() {
           <CardContent className="space-y-4 p-5">
             <div className="flex items-start justify-between gap-3">
               <PostAuthor post={post.data} />
-              {(post.data.canManage ||
-                user?.id !== post.data.author_user_id) && (
+              {hasPostActions(post.data, user?.id) && (
                 <PostActionsMenu
-                  postId={post.data.id}
-                  canManage={post.data.canManage}
-                  canReport={user?.id !== post.data.author_user_id}
+                  post={post.data}
+                  viewerId={user?.id}
                   redirectTo="/posts"
                 />
               )}

@@ -92,6 +92,18 @@ export class InAppNotificationsService {
     return users.map((user) => user.id);
   }
 
+  /** IDs dos usuários ativos de uma congregação. */
+  async congregationUserIds(congregationId: number) {
+    const users = await this.prisma.users.findMany({
+      where: {
+        status: 'A',
+        person: { status: 'A', congregation_id: congregationId },
+      },
+      select: { id: true },
+    });
+    return users.map((user) => user.id);
+  }
+
   /** IDs dos administradores ativos. */
   async adminUserIds() {
     const users = await this.prisma.users.findMany({

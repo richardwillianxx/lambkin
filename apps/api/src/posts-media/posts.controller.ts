@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   CreatePostDto,
   ListPostsQueryDto,
+  PinPostDto,
   UpdatePostDto,
 } from './dto/post.dto';
 import { ReactToPostDto } from './dto/reaction.dto';
@@ -38,6 +39,29 @@ export class PostsController {
     @Query() query: ListPostsQueryDto,
   ) {
     return this.postsService.findAll(user, query);
+  }
+
+  /** Avisos fixados no topo do feed (rota antes de :id). */
+  @Get('pinned')
+  findPinned(@CurrentUser() user: AuthenticatedUser) {
+    return this.postsService.findPinned(user);
+  }
+
+  @Post(':id/pin')
+  pin(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: PinPostDto,
+  ) {
+    return this.postsService.pin(user, id, dto);
+  }
+
+  @Delete(':id/pin')
+  unpin(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.postsService.unpin(user, id);
   }
 
   @Get(':id')
