@@ -32,6 +32,8 @@ async function bootstrap() {
   app.enableCors({
     origin: origins,
     credentials: true,
+    // Nome do arquivo nas planilhas exportadas.
+    exposedHeaders: ['Content-Disposition'],
   });
 
   app.useGlobalPipes(

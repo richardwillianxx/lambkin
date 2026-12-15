@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { ExportButton } from "@/components/shared/export-button";
 import { NativeSelect } from "@/components/shared/native-select";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
@@ -37,12 +38,21 @@ export function PeoplePage() {
         title="Pessoas"
         description="Membros cadastrados. Uma pessoa pode existir sem conta de acesso."
         actions={
-          <Button asChild>
-            <Link to="/admin/people/new">
-              <Plus className="size-4" />
-              Nova pessoa
-            </Link>
-          </Button>
+          <>
+            <ExportButton
+              path="/admin/exports/people.xlsx"
+              query={{
+                congregationId: filters.congregationId,
+                status: filters.status,
+              }}
+            />
+            <Button asChild>
+              <Link to="/admin/people/new">
+                <Plus className="size-4" />
+                Nova pessoa
+              </Link>
+            </Button>
+          </>
         }
       />
 

@@ -112,6 +112,10 @@ run_test \
   "test-invites.sh" \
   "CONVITES"
 
+run_test \
+  "test-exports.sh" \
+  "PLANILHAS"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

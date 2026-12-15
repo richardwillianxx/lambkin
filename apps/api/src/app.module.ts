@@ -9,6 +9,7 @@ import { validateEnv } from './common/env.validation';
 import { apiRateLimit, RATE_LIMIT_TTL_MS } from './common/throttle';
 import { CongregationsModule } from './congregations/congregations.module';
 import { EventsModule } from './events/events.module';
+import { ExportsModule } from './exports/exports.module';
 import { HealthController } from './health.controller';
 import { InvitesModule } from './invites/invites.module';
 import { MeModule } from './me/me.module';
@@ -41,6 +42,7 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     BirthdaysModule,
     CongregationsModule,
     EventsModule,
+    ExportsModule,
     InvitesModule,
     MeModule,
     ModerationModule,

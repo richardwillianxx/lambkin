@@ -222,6 +222,44 @@ export async function api<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/**
+ * Baixa um arquivo da API (ex.: planilha .xlsx) com a sessão atual e
+ * dispara o download no navegador.
+ */
+export async function apiDownload(
+  path: string,
+  options: RequestOptions = {},
+  fallbackFilename = "arquivo",
+): Promise<void> {
+  let response = await rawRequest(path, options);
+
+  if (response.status === 401) {
+    const session = await refreshSession();
+    if (!session) {
+      emitSession(null);
+      throw await toApiError(response);
+    }
+    response = await rawRequest(path, options);
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename =
+    /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? fallbackFilename;
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
 /** Mensagem amigável para qualquer erro (para toasts e alertas). */
 export function getErrorMessage(
   error: unknown,

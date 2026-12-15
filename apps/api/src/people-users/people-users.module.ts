@@ -7,5 +7,6 @@ import { PeopleService } from './people.service';
   imports: [AuthModule],
   controllers: [PeopleController, UsersController],
   providers: [PeopleService],
+  exports: [PeopleService],
 })
 export class PeopleUsersModule {}
