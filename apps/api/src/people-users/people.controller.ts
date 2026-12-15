@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ensureSystemAdmin } from '../common/system-admin';
@@ -40,17 +40,14 @@ export class PeopleController {
   constructor(private readonly peopleService: PeopleService) {}
 
   @Post()
-  create(
-    @CurrentUser() user: AccessTokenPayload,
-    @Body() dto: CreatePersonDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreatePersonDto) {
     ensureSystemAdmin(user);
     return this.peopleService.createPerson(user, dto);
   }
 
   @Get()
   findAll(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListPeopleQueryDto,
   ) {
     ensureSystemAdmin(user);
@@ -59,7 +56,7 @@ export class PeopleController {
 
   @Get(':id')
   findOne(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
     ensureSystemAdmin(user);
@@ -68,7 +65,7 @@ export class PeopleController {
 
   @Patch(':id')
   update(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePersonDto,
   ) {
@@ -78,7 +75,7 @@ export class PeopleController {
 
   @Post(':id/account')
   createAccount(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateUserDto,
   ) {
@@ -88,7 +85,7 @@ export class PeopleController {
 
   @Patch(':id/account')
   updateAccount(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
   ) {
@@ -98,7 +95,7 @@ export class PeopleController {
 
   @Post(':id/account/password')
   resetAccountPassword(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ResetUserPasswordDto,
   ) {
@@ -108,7 +105,7 @@ export class PeopleController {
 
   @Post(':id/account/verify')
   markAccountVerified(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: MarkVerifiedDto,
   ) {
@@ -118,7 +115,7 @@ export class PeopleController {
 
   @Post(':id/guardians')
   linkGuardian(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: LinkGuardianDto,
   ) {
@@ -128,7 +125,7 @@ export class PeopleController {
 
   @Delete(':id/guardians/:guardianId')
   unlinkGuardian(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Param('guardianId', ParseIntPipe) guardianId: number,
   ) {
@@ -144,7 +141,7 @@ export class UsersController {
 
   @Get()
   findAll(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListUsersQueryDto,
   ) {
     ensureSystemAdmin(user);

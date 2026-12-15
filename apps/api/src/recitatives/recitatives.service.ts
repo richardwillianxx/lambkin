@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { assertAllowed, Permissions } from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRecitativeDto, UpdateRecitativeDto } from './dto/recitative.dto';
 
@@ -16,7 +17,7 @@ export class RecitativesService {
     private readonly audit: AuditService,
   ) {}
 
-  async create(user: AccessTokenPayload, dto: CreateRecitativeDto) {
+  async create(user: AuthenticatedUser, dto: CreateRecitativeDto) {
     const congregationId = await this.resolveCongregationForCreate(
       user,
       dto.congregationId,
@@ -52,8 +53,8 @@ export class RecitativesService {
     return recitative;
   }
 
-  async findAll(user: AccessTokenPayload) {
-    const congregationId = await this.getViewCongregation(user);
+  async findAll(user: AuthenticatedUser) {
+    const congregationId = this.getViewCongregation(user);
 
     return this.prisma.recitatives.findMany({
       where: {
@@ -111,10 +112,10 @@ export class RecitativesService {
     });
   }
 
-  async findOne(user: AccessTokenPayload, recitativeId: number) {
+  async findOne(user: AuthenticatedUser, recitativeId: number) {
     const recitative = await this.getRecitativeOrThrow(recitativeId);
 
-    await this.ensureCanView(user, recitative.congregation_id);
+    this.ensureCanView(user, recitative.congregation_id);
 
     return this.prisma.recitatives.findUnique({
       where: {
@@ -160,7 +161,7 @@ export class RecitativesService {
   }
 
   async update(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     recitativeId: number,
     dto: UpdateRecitativeDto,
   ) {
@@ -199,7 +200,7 @@ export class RecitativesService {
     return updated;
   }
 
-  async remove(user: AccessTokenPayload, recitativeId: number) {
+  async remove(user: AuthenticatedUser, recitativeId: number) {
     const recitative = await this.getRecitativeOrThrow(recitativeId);
 
     this.ensureCanManage(user, recitative.created_by_user_id);
@@ -241,7 +242,7 @@ export class RecitativesService {
   }
 
   private async resolveCongregationForCreate(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     requestedCongregationId?: number,
   ) {
     if (user.isSystemAdmin) {
@@ -256,21 +257,12 @@ export class RecitativesService {
       return requestedCongregationId;
     }
 
-    const account = await this.getActiveAccount(user.sub);
+    assertAllowed(
+      Permissions.canCreateRecitative(user),
+      'Usuário sem permissão para cadastrar recitativos.',
+    );
 
-    if (account.person.role !== 'ASSISTANT') {
-      throw new ForbiddenException(
-        'Usuário sem permissão para cadastrar recitativos.',
-      );
-    }
-
-    const congregationId = account.person.congregation_id;
-
-    if (!congregationId) {
-      throw new BadRequestException(
-        'A pessoa precisa pertencer a uma congregação.',
-      );
-    }
+    const congregationId = user.congregationId;
 
     await this.ensureActiveCongregation(congregationId);
 
@@ -286,75 +278,23 @@ export class RecitativesService {
     return congregationId;
   }
 
-  private async getViewCongregation(user: AccessTokenPayload) {
-    if (user.isSystemAdmin) {
-      return null;
-    }
-
-    const account = await this.getActiveAccount(user.sub);
-
-    const congregationId = account.person.congregation_id;
-
-    if (!congregationId) {
-      throw new BadRequestException(
-        'A pessoa precisa pertencer a uma congregação.',
-      );
-    }
-
-    return congregationId;
+  /** Admin vê todas as congregações (null); os demais, só a própria. */
+  private getViewCongregation(user: AuthenticatedUser) {
+    return user.isSystemAdmin ? null : user.congregationId;
   }
 
-  private async ensureCanView(
-    user: AccessTokenPayload,
-    congregationId: number,
-  ) {
-    if (user.isSystemAdmin) {
-      return;
-    }
-
-    const account = await this.getActiveAccount(user.sub);
-
-    if (account.person.congregation_id !== congregationId) {
-      throw new ForbiddenException(
-        'Usuário sem permissão para consultar este recitativo.',
-      );
-    }
+  private ensureCanView(user: AuthenticatedUser, congregationId: number) {
+    assertAllowed(
+      Permissions.canViewCongregation(user, congregationId),
+      'Usuário sem permissão para consultar este recitativo.',
+    );
   }
 
-  private ensureCanManage(user: AccessTokenPayload, createdByUserId: number) {
-    if (user.isSystemAdmin) {
-      return;
-    }
-
-    if (user.sub !== createdByUserId) {
-      throw new ForbiddenException(
-        'Usuário sem permissão para alterar este recitativo.',
-      );
-    }
-  }
-
-  private async getActiveAccount(userId: number) {
-    const account = await this.prisma.users.findUnique({
-      where: {
-        id: userId,
-      },
-      select: {
-        status: true,
-        person: {
-          select: {
-            status: true,
-            role: true,
-            congregation_id: true,
-          },
-        },
-      },
-    });
-
-    if (!account || account.status !== 'A' || account.person.status !== 'A') {
-      throw new ForbiddenException('Usuário inválido ou inativo.');
-    }
-
-    return account;
+  private ensureCanManage(user: AuthenticatedUser, createdByUserId: number) {
+    assertAllowed(
+      Permissions.canManageOwned(user, createdByUserId),
+      'Usuário sem permissão para alterar este recitativo.',
+    );
   }
 
   private async ensureActiveCongregation(congregationId: number) {

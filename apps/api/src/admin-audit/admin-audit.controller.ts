@@ -6,7 +6,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuditService } from './audit.service';
@@ -20,7 +20,7 @@ export class AdminAuditController {
   @Get()
   findAll(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Query()
     query: AuditLogQueryDto,
   ) {
@@ -30,7 +30,7 @@ export class AdminAuditController {
   @Get(':id')
   findOne(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     auditLogId: number,
   ) {

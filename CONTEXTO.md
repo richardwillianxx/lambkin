@@ -8,7 +8,58 @@
 >
 > **Atualização de 10/12/2026:** aparência (Light/Dark, Modo Jovem) implementada e frontend integrado à API. O estado atual está na **seção 0**.
 >
+> **Atualização de 11/12/2026:** revisão de segurança, lógica e SOLID (branch `fix/code-review`). Ver **seção 0.1**.
+>
 > **Antes de qualquer alteração:** executar `git status`, `git branch --show-current`, `git log --oneline --decorate -10` e `git diff --stat` para confirmar o estado real do repositório. O baseline registrava alterações locais no frontend e nas ilustrações.
+
+---
+
+## 0.1 Revisão de código (11/12/2026) — segurança, lógica e SOLID
+
+Nada foi para produção. Verificação: build, lint e testes unitários (14) da API; `test-all.sh` com `SKIP_S3=1` → **396 verificações** (inclui a nova suíte `test-security.sh`, com 34); web com `tsc`, lint e build; teste no navegador (Playwright) passando.
+
+### Segurança corrigida
+
+| Problema | Correção |
+| --- | --- |
+| Login sem usuário respondia mais rápido (revelava quais usuários existem) | Compara com um hash falso quando o usuário não existe |
+| `resend` de verificação revelava "conta já verificada" e "canal indisponível" | Sempre a mesma mensagem genérica |
+| `developmentCode` vazava se `NODE_ENV` estivesse vazio | Só aparece com `NODE_ENV=development` ou `test` |
+| Pedidos de código ilimitados por conta | 1 código do mesmo tipo por minuto e no máximo 5 por hora (somando os tipos); acima disso a resposta é a mesma, sem gerar código |
+| Tentativas de código em paralelo passavam do limite de 5; mesmo código podia ser usado duas vezes | Incremento e consumo atômicos no banco; comparação com `timingSafeEqual` |
+| Reset de senha e verificação aceitavam conta inativa | Exigem conta e pessoa ativas |
+| Refresh token em paralelo: duas renovações com o mesmo token | Rotação atômica (`updateMany` com o hash antigo); só uma vence. O web tenta de novo uma vez (caso de duas abas) |
+| Força bruta distribuída numa conta | 10 senhas erradas em 15 min bloqueiam a conta por até 15 min (HTTP 429, `ACCOUNT_TEMPORARILY_LOCKED`) |
+| IP da auditoria podia ser forjado com `X-Forwarded-For` | Usa `request.ip`, que só confia no cabeçalho com `TRUST_PROXY=true` |
+| Sem cabeçalhos de segurança | `helmet` + sem `X-Powered-By` |
+| URL de upload do S3 aceitava arquivo de qualquer tamanho | URL assinada com `Content-Length` e `Content-Type`; arquivo recusado na confirmação é apagado do S3 |
+| Sem limite de mídias por post | Máximo de 10 (posição 1–10) |
+| Cadastro de pessoa sem limites (texto maior que a coluna dava 500) | Tamanhos iguais às colunas, CEP, UF, WhatsApp e nascimento (1900 até hoje, data real) validados |
+| Erros do Prisma viravam 500 (ex.: e-mail duplicado em corrida) | Filtro global: P2002 → 409, P2025 → 404, P2000/P2003 → 400; 500 sem detalhes internos |
+| Admin podia inativar o próprio cadastro | Bloqueado |
+| Admin confirmava canal que o cadastro não tinha | Exige o contato existente |
+| Autorização de imagem: 404 × 403 revelava IDs de pessoas | Para não-admin, pessoa inexistente responde 403 |
+| Limites de tamanho em login, senha (≤128) e respostas de quiz | Adicionados |
+
+### Lógica corrigida
+
+- Editar post: a nova mídia ia para "última posição + 1" e podia passar de 10 depois de remover uma foto. Agora preenche as posições livres.
+- Atualizar pessoa com `state: null` não limpava a UF; textos vazios agora viram `null`.
+- `canManage` do quiz agora é igual à regra da API (criador que ainda pode criar quizzes, ou Admin).
+- Web: logout com sessão vencida não mostra mais "sessão expirou"; reenviar código mostra contagem de 60 s; redirecionamento pós-login só aceita caminhos internos.
+
+### SOLID
+
+- O `JwtAuthGuard` monta `AuthenticatedUser` com `role` e `congregationId` vindos do banco (além de `isSystemAdmin`).
+- Regras de permissão em um só lugar: `apps/api/src/common/permissions.ts` (funções puras, com testes), espelhando `apps/web/src/lib/permissions`. Quizzes, posts e recitativos deixaram de consultar papel/congregação no banco a cada checagem.
+- `select` duplicado da listagem de quizzes virou constante; validadores reutilizáveis em `common/validators.ts`.
+
+### Decisões e pendências da revisão
+
+- Senha mínima continua com 6 caracteres (decisão de produto; pode subir para 8).
+- Sessão é deslizante (30 dias renovados a cada uso), sem tempo máximo absoluto.
+- Mudar o nascimento de uma pessoa não revalida vínculos de responsável/consentimento.
+- `test-security.py` depende de `NODE_ENV=development` (usa `developmentCode`).
 
 ---
 
@@ -85,7 +136,7 @@ O frontend deixou de ser demonstração: **todas as telas usam a API real**, com
 
 ### Onde adicionar funcionalidades
 
-- **API:** crie um módulo em `apps/api/src/<dominio>`, proteja com `JwtAuthGuard`, use `ensureSystemAdmin` (em `common/system-admin.ts`) para rotas de admin e chame `AuditService.log()` nas escritas.
+- **API:** crie um módulo em `apps/api/src/<dominio>`, proteja com `JwtAuthGuard`, use `ensureSystemAdmin` (em `common/system-admin.ts`) para rotas de admin, ponha regras de permissão novas em `common/permissions.ts` (e no espelho `web/src/lib/permissions`) e chame `AuditService.log()` nas escritas.
 - **Web:** crie `features/<dominio>/api.ts` com os hooks do TanStack Query (siga o padrão de chaves dos outros módulos), as páginas em `features/<dominio>/pages` e registre a rota em `app/router/index.tsx` com `page(() => import(...), "Nome")`. Tipos das respostas ficam em `lib/api/types.ts`.
 
 ---

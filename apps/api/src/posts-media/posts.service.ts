@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { clampLimit } from '../common/pagination';
+import { assertAllowed, Permissions } from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttachMediaDto } from './dto/media.dto';
 import {
@@ -79,7 +80,7 @@ export class PostsService {
    * (compatibilidade) e acrescenta dados prontos para a UI: contagem de
    * reações, reação do usuário, permissão de edição e URL temporária da mídia.
    */
-  private async present(post: PostRecord, user: AccessTokenPayload) {
+  private async present(post: PostRecord, user: AuthenticatedUser) {
     const reactionCounts = { HEART: 0, CLAP: 0 };
     for (const reaction of post.post_reactions) {
       reactionCounts[reaction.reaction_type] += 1;
@@ -108,11 +109,11 @@ export class PostsService {
       reactionCounts,
       reactionTotal: reactionCounts.HEART + reactionCounts.CLAP,
       myReaction,
-      canManage: user.isSystemAdmin || post.author_user_id === user.sub,
+      canManage: Permissions.canManageOwned(user, post.author_user_id),
     };
   }
 
-  async create(user: AccessTokenPayload, dto: CreatePostDto) {
+  async create(user: AuthenticatedUser, dto: CreatePostDto) {
     if (dto.congregationId !== undefined) {
       await this.ensureCanPostForCongregation(user, dto.congregationId);
     }
@@ -141,7 +142,7 @@ export class PostsService {
    * Feed em ordem decrescente. Paginação por cursor: envie `before` com o
    * menor id já carregado para buscar a próxima página.
    */
-  async findAll(user: AccessTokenPayload, query: ListPostsQueryDto = {}) {
+  async findAll(user: AuthenticatedUser, query: ListPostsQueryDto = {}) {
     const posts = await this.prisma.posts.findMany({
       where: {
         status: 'A',
@@ -156,7 +157,7 @@ export class PostsService {
     return Promise.all(posts.map((post) => this.present(post, user)));
   }
 
-  async findOne(user: AccessTokenPayload, id: number) {
+  async findOne(user: AuthenticatedUser, id: number) {
     const post = await this.prisma.posts.findUnique({
       where: {
         id,
@@ -171,7 +172,7 @@ export class PostsService {
     return this.present(post, user);
   }
 
-  async update(user: AccessTokenPayload, postId: number, dto: UpdatePostDto) {
+  async update(user: AuthenticatedUser, postId: number, dto: UpdatePostDto) {
     const post = await this.ensurePostExists(postId);
 
     this.ensureCanManagePost(user, post.author_user_id);
@@ -195,7 +196,7 @@ export class PostsService {
     return updated;
   }
 
-  async remove(user: AccessTokenPayload, postId: number) {
+  async remove(user: AuthenticatedUser, postId: number) {
     const post = await this.ensurePostExists(postId);
 
     this.ensureCanManagePost(user, post.author_user_id);
@@ -222,7 +223,7 @@ export class PostsService {
     };
   }
 
-  async react(user: AccessTokenPayload, postId: number, dto: ReactToPostDto) {
+  async react(user: AuthenticatedUser, postId: number, dto: ReactToPostDto) {
     await this.ensurePostExists(postId);
 
     const existing = await this.prisma.post_reactions.findUnique({
@@ -256,7 +257,7 @@ export class PostsService {
     });
   }
 
-  async removeReaction(user: AccessTokenPayload, postId: number) {
+  async removeReaction(user: AuthenticatedUser, postId: number) {
     await this.ensurePostExists(postId);
 
     const reaction = await this.prisma.post_reactions.findUnique({
@@ -286,7 +287,7 @@ export class PostsService {
     };
   }
   async attachMedia(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     postId: number,
     dto: AttachMediaDto,
   ) {
@@ -354,7 +355,7 @@ export class PostsService {
     });
   }
 
-  async detachMedia(user: AccessTokenPayload, postId: number, mediaId: number) {
+  async detachMedia(user: AuthenticatedUser, postId: number, mediaId: number) {
     const post = await this.ensurePostExists(postId);
 
     this.ensureCanManagePost(user, post.author_user_id);
@@ -387,57 +388,28 @@ export class PostsService {
   }
 
   private async ensureCanPostForCongregation(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     congregationId: number,
   ) {
     const congregation = await this.prisma.congregations.findUnique({
-      where: {
-        id: congregationId,
-      },
+      where: { id: congregationId },
     });
 
     if (!congregation || congregation.status !== 'A') {
       throw new BadRequestException('Congregação inválida ou inativa.');
     }
 
-    if (user.isSystemAdmin) {
-      return;
-    }
-
-    const account = await this.prisma.users.findUnique({
-      where: {
-        id: user.sub,
-      },
-      include: {
-        person: true,
-      },
-    });
-
-    if (!account || account.person.status !== 'A') {
-      throw new ForbiddenException(
-        'Usuário sem permissão para publicar pela congregação.',
-      );
-    }
-
-    const allowedRoles = ['MINISTRY', 'ASSISTANT'];
-
-    if (!allowedRoles.includes(account.person.role)) {
-      throw new ForbiddenException(
-        'Usuário sem permissão para publicar pela congregação.',
-      );
-    }
-
-    if (account.person.congregation_id !== congregationId) {
-      throw new ForbiddenException('Usuário não pertence a esta congregação.');
-    }
+    assertAllowed(
+      Permissions.canPostForCongregation(user, congregationId),
+      'Usuário sem permissão para publicar pela congregação.',
+    );
   }
 
-  private ensureCanManagePost(user: AccessTokenPayload, authorUserId: number) {
-    if (user.sub !== authorUserId && !user.isSystemAdmin) {
-      throw new ForbiddenException(
-        'Usuário sem permissão para alterar esta publicação.',
-      );
-    }
+  private ensureCanManagePost(user: AuthenticatedUser, authorUserId: number) {
+    assertAllowed(
+      Permissions.canManageOwned(user, authorUserId),
+      'Usuário sem permissão para alterar esta publicação.',
+    );
   }
 
   private async ensurePostExists(postId: number) {

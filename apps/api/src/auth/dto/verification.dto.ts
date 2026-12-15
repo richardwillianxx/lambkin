@@ -1,9 +1,16 @@
-import { IsEnum, IsNotEmpty, IsString, Matches } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+  Matches,
+} from 'class-validator';
 import { VerificationChannel } from '../auth.types';
 
 export class VerifyAccountDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   username!: string;
 
   @IsEnum(VerificationChannel)
@@ -17,6 +24,7 @@ export class VerifyAccountDto {
 export class ResendVerificationDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   username!: string;
 
   @IsEnum(VerificationChannel)

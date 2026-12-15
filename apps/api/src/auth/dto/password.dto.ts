@@ -1,6 +1,7 @@
 import {
   IsEnum,
   IsNotEmpty,
+  MaxLength,
   IsString,
   Matches,
   MinLength,
@@ -10,6 +11,7 @@ import { VerificationChannel } from '../auth.types';
 export class ForgotPasswordDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   username!: string;
 
   @IsEnum(VerificationChannel)
@@ -19,6 +21,7 @@ export class ForgotPasswordDto {
 export class ResetPasswordDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   username!: string;
 
   @IsString()
@@ -27,5 +30,6 @@ export class ResetPasswordDto {
 
   @IsString()
   @MinLength(6)
+  @MaxLength(128)
   newPassword!: string;
 }

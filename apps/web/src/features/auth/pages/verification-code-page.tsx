@@ -11,6 +11,7 @@ import {
   DevelopmentCodeHint,
 } from "@/features/auth/components/auth-shell";
 import { ChannelPicker } from "@/features/auth/components/channel-picker";
+import { useCooldown } from "@/hooks/use-cooldown";
 import { api, getErrorMessage } from "@/lib/api/client";
 import type { CodeResponse, VerificationChannel } from "@/lib/api/types";
 
@@ -27,6 +28,7 @@ export function VerificationCodePage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const cooldown = useCooldown();
 
   if (!state?.username) {
     return <Navigate to="/login" replace />;
@@ -45,6 +47,7 @@ export function VerificationCodePage() {
       });
       setDevCode(response.developmentCode);
       setSent(true);
+      cooldown.start();
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -136,9 +139,11 @@ export function VerificationCodePage() {
               variant="ghost"
               className="w-full"
               onClick={sendCode}
-              disabled={busy}
+              disabled={busy || cooldown.active}
             >
-              Reenviar código
+              {cooldown.active
+                ? `Reenviar código em ${cooldown.remaining}s`
+                : "Reenviar código"}
             </Button>
           </form>
         )}

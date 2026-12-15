@@ -14,7 +14,7 @@ import { AUTH_THROTTLE } from '../common/throttle';
 import type { Request, Response } from 'express';
 import { AuthCodeService } from './auth-code.service';
 import { AuthService } from './auth.service';
-import type { AccessTokenPayload } from './auth.types';
+import type { AuthenticatedUser } from './auth.types';
 import { REFRESH_COOKIE_NAME, REFRESH_TOKEN_TTL_MS } from './auth.utils';
 import { CurrentUser } from './current-user.decorator';
 import { LoginDto } from './dto/login.dto';
@@ -60,7 +60,11 @@ export class AuthController {
     const refreshToken = cookies?.[REFRESH_COOKIE_NAME];
 
     if (!refreshToken) {
-      throw new UnauthorizedException('Refresh token não informado.');
+      throw new UnauthorizedException({
+        statusCode: 401,
+        code: 'REFRESH_TOKEN_MISSING',
+        message: 'Refresh token não informado.',
+      });
     }
 
     const result = await this.authService.refresh(refreshToken);
@@ -77,7 +81,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async logout(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Res({ passthrough: true })
     response: Response,
   ) {
@@ -99,7 +103,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
   ) {
     return this.authService.me(user.sub);
   }

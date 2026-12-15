@@ -9,7 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateRecitativeDto, UpdateRecitativeDto } from './dto/recitative.dto';
@@ -23,7 +23,7 @@ export class RecitativesController {
   @Post()
   create(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Body()
     dto: CreateRecitativeDto,
   ) {
@@ -33,7 +33,7 @@ export class RecitativesController {
   @Get()
   findAll(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
   ) {
     return this.recitativesService.findAll(user);
   }
@@ -41,7 +41,7 @@ export class RecitativesController {
   @Get(':id')
   findOne(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     recitativeId: number,
   ) {
@@ -51,7 +51,7 @@ export class RecitativesController {
   @Patch(':id')
   update(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     recitativeId: number,
     @Body()
@@ -63,7 +63,7 @@ export class RecitativesController {
   @Delete(':id')
   remove(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     recitativeId: number,
   ) {

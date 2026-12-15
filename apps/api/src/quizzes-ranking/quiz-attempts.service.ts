@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitQuizAttemptDto } from './dto/attempt.dto';
 import { QuizzesService } from './quizzes.service';
@@ -20,7 +20,7 @@ export class QuizAttemptsService {
   ) {}
 
   async submitAttempt(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizId: number,
     dto: SubmitQuizAttemptDto,
   ) {
@@ -238,7 +238,7 @@ export class QuizAttemptsService {
    * para não entregar o gabarito antes da próxima tentativa.
    */
   async getAttemptDetail(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizId: number,
     attemptId: number,
   ) {
@@ -330,7 +330,7 @@ export class QuizAttemptsService {
    * data da primeira melhor tentativa e id do usuário.
    */
   async getGeneralRanking(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     congregationId?: number,
     limit = 50,
   ) {
@@ -424,14 +424,11 @@ export class QuizAttemptsService {
     };
   }
 
-  async getMyAttempts(user: AccessTokenPayload, quizId: number) {
+  async getMyAttempts(user: AuthenticatedUser, quizId: number) {
     const quiz = await this.quizzesService.getQuizOrThrow(quizId);
 
     if (quiz.quiz_state === 'DRAFT') {
-      await this.quizzesService.ensureCanManageQuiz(
-        user,
-        quiz.created_by_user_id,
-      );
+      this.quizzesService.ensureCanManageQuiz(user, quiz.created_by_user_id);
     }
 
     return this.prisma.quiz_attempts.findMany({
@@ -455,17 +452,14 @@ export class QuizAttemptsService {
   }
 
   async getRanking(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizId: number,
     congregationId?: number,
   ) {
     const quiz = await this.quizzesService.getQuizOrThrow(quizId);
 
     if (quiz.quiz_state === 'DRAFT') {
-      await this.quizzesService.ensureCanManageQuiz(
-        user,
-        quiz.created_by_user_id,
-      );
+      this.quizzesService.ensureCanManageQuiz(user, quiz.created_by_user_id);
     }
 
     const attempts = await this.prisma.quiz_attempts.findMany({

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditService } from '../admin-audit/audit.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuizState, UpdateQuizStateDto } from './dto/quiz.dto';
 import { UpdateQuizStructureDto } from './dto/quiz-structure.dto';
@@ -15,16 +15,13 @@ export class QuizStructureService {
   ) {}
 
   async updateStructure(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizId: number,
     dto: UpdateQuizStructureDto,
   ) {
     const quiz = await this.quizzesService.getQuizOrThrow(quizId);
 
-    await this.quizzesService.ensureCanManageQuiz(
-      user,
-      quiz.created_by_user_id,
-    );
+    this.quizzesService.ensureCanManageQuiz(user, quiz.created_by_user_id);
 
     this.quizzesService.ensureQuizIsDraft(quiz.quiz_state);
 
@@ -117,16 +114,13 @@ export class QuizStructureService {
   }
 
   async updateState(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizId: number,
     dto: UpdateQuizStateDto,
   ) {
     const quiz = await this.quizzesService.getQuizOrThrow(quizId);
 
-    await this.quizzesService.ensureCanManageQuiz(
-      user,
-      quiz.created_by_user_id,
-    );
+    this.quizzesService.ensureCanManageQuiz(user, quiz.created_by_user_id);
 
     if (quiz.quiz_state === 'DRAFT' && dto.quizState === QuizState.ACTIVE) {
       await this.ensureStoredStructureIsValid(quizId);
@@ -142,7 +136,7 @@ export class QuizStructureService {
   }
 
   private async changeState(
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     quizId: number,
     from: string,
     to: 'ACTIVE' | 'CLOSED',

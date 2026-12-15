@@ -8,7 +8,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
@@ -25,7 +25,7 @@ export class MediaController {
   @Post('upload-url')
   createUploadUrl(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Body()
     dto: CreateMediaUploadUrlDto,
   ) {
@@ -35,7 +35,7 @@ export class MediaController {
   @Post('confirm')
   confirmUpload(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Body()
     dto: ConfirmMediaUploadDto,
   ) {
@@ -45,7 +45,7 @@ export class MediaController {
   @Get(':id/access')
   getAccessUrl(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     mediaId: number,
   ) {
@@ -55,7 +55,7 @@ export class MediaController {
   @Delete(':id')
   remove(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     mediaId: number,
   ) {

@@ -1,4 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { AuditService } from '../admin-audit/audit.service';
@@ -12,13 +18,31 @@ import {
 } from './auth.utils';
 import { LoginDto } from './dto/login.dto';
 
+/** Falhas de login por conta antes do bloqueio temporário. */
+const LOGIN_MAX_FAILURES = 10;
+/** Janela (e duração do bloqueio) para contar as falhas. */
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
+  /**
+   * Hash de uma senha aleatória, usado quando o usuário não existe:
+   * o login gasta o mesmo tempo nos dois casos e não revela quais
+   * usuários existem.
+   */
+  private dummyPasswordHash = '';
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly audit: AuditService,
   ) {}
+
+  async onModuleInit() {
+    this.dummyPasswordHash = await argon2.hash(generateRefreshToken(), {
+      type: argon2.argon2id,
+    });
+  }
 
   async login(dto: LoginDto) {
     const { username, password } = dto;
@@ -30,8 +54,18 @@ export class AuthService {
       include: authUserInclude,
     });
 
+    if (user) {
+      await this.ensureNotLockedOut(user.id);
+    }
+
+    const passwordIsValid = await argon2.verify(
+      user?.password_hash ?? this.dummyPasswordHash,
+      password,
+    );
+
     if (!user || user.status !== 'A' || user.person.status !== 'A') {
       await this.audit.log({
+        userId: user?.id ?? null,
         action: 'AUTH_LOGIN_FAILED',
         entityType: 'user',
         entityId: user?.id ?? null,
@@ -39,8 +73,6 @@ export class AuthService {
       });
       throw new UnauthorizedException('Usuário ou senha inválidos.');
     }
-
-    const passwordIsValid = await argon2.verify(user.password_hash, password);
 
     if (!passwordIsValid) {
       await this.audit.log({
@@ -128,15 +160,23 @@ export class AuthService {
 
     const newRefreshToken = generateRefreshToken();
 
-    await this.prisma.user_sessions.update({
+    // Rotação atômica: só troca se o token antigo ainda for o atual.
+    // Duas requisições com o mesmo refresh token: só a primeira vence.
+    const rotated = await this.prisma.user_sessions.updateMany({
       where: {
         id: session.id,
+        status: 'A',
+        refresh_token_hash: refreshTokenHash,
       },
       data: {
         refresh_token_hash: hashRefreshToken(newRefreshToken),
         expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       },
     });
+
+    if (rotated.count === 0) {
+      throw new UnauthorizedException('Sessão inválida ou expirada.');
+    }
 
     const accessToken = await this.createAccessToken({
       sub: user.id,
@@ -197,6 +237,33 @@ export class AuthService {
     }
 
     return buildAuthUserResponse(user);
+  }
+
+  /**
+   * Bloqueio por conta: muitas senhas erradas em pouco tempo bloqueiam o
+   * login daquela conta por até 15 minutos, mesmo vindo de IPs diferentes
+   * (o limite por IP fica no throttler).
+   */
+  private async ensureNotLockedOut(userId: number) {
+    const failures = await this.prisma.audit_logs.count({
+      where: {
+        user_id: userId,
+        action: 'AUTH_LOGIN_FAILED',
+        created_at: { gte: new Date(Date.now() - LOGIN_FAILURE_WINDOW_MS) },
+      },
+    });
+
+    if (failures >= LOGIN_MAX_FAILURES) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          code: 'ACCOUNT_TEMPORARILY_LOCKED',
+          message:
+            'Muitas tentativas de login. Aguarde alguns minutos e tente de novo.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
   }
 
   private createAccessToken(payload: AccessTokenPayload) {

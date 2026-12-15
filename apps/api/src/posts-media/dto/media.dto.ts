@@ -7,6 +7,9 @@ import {
   Min,
 } from 'class-validator';
 
+/** Máximo de fotos/vídeos por publicação. */
+export const MAX_MEDIA_PER_POST = 10;
+
 export class CreateMediaUploadUrlDto {
   @IsString()
   @IsNotEmpty()
@@ -51,7 +54,12 @@ export class AttachMediaDto {
   @Min(1)
   mediaId!: number;
 
+  /**
+   * Posição de 1 a MAX_MEDIA_PER_POST. Como cada posição ativa é única
+   * por publicação, isto também limita a quantidade de mídias por post.
+   */
   @IsInt()
   @Min(1)
+  @Max(MAX_MEDIA_PER_POST)
   position!: number;
 }

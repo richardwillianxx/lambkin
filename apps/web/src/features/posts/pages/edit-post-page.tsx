@@ -53,8 +53,7 @@ function EditPostForm({ post }: { post: Post }) {
   const [saving, setSaving] = useState(false);
 
   const existing = post.post_media;
-  const nextPosition =
-    Math.max(0, ...existing.map((item) => item.position)) + 1;
+  const usedPositions = existing.map((item) => item.position);
 
   async function save() {
     const trimmed = caption.trim();
@@ -68,7 +67,7 @@ function EditPostForm({ post }: { post: Post }) {
         await updatePost.mutateAsync({ postId, caption: trimmed });
       }
       if (media.length > 0) {
-        await uploadAndAttach(postId, media, nextPosition, (key, patch) =>
+        await uploadAndAttach(postId, media, usedPositions, (key, patch) =>
           setMedia((items) =>
             items.map((item) =>
               item.key === key ? { ...item, ...patch } : item,

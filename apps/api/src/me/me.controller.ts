@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AUTH_THROTTLE } from '../common/throttle';
@@ -13,27 +13,27 @@ export class MeController {
   constructor(private readonly meService: MeService) {}
 
   @Get()
-  getProfile(@CurrentUser() user: AccessTokenPayload) {
+  getProfile(@CurrentUser() user: AuthenticatedUser) {
     return this.meService.getProfile(user);
   }
 
   @Patch()
   updateProfile(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateMyProfileDto,
   ) {
     return this.meService.updateProfile(user, dto);
   }
 
   @Get('dependents')
-  getDependents(@CurrentUser() user: AccessTokenPayload) {
+  getDependents(@CurrentUser() user: AuthenticatedUser) {
     return this.meService.getDependents(user);
   }
 
   @Post('password')
   @Throttle(AUTH_THROTTLE)
   changePassword(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ChangeMyPasswordDto,
   ) {
     return this.meService.changePassword(user, dto);

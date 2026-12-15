@@ -2,7 +2,9 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 import { requestContextMiddleware } from './common/request-context';
 
 async function bootstrap() {
@@ -13,6 +15,11 @@ async function bootstrap() {
   if (process.env.TRUST_PROXY === 'true') {
     app.set('trust proxy', 1);
   }
+
+  // Cabeçalhos de segurança (nosniff, frame-ancestors, HSTS etc.).
+  // A API só serve JSON, então a CSP padrão do helmet não atrapalha.
+  app.use(helmet());
+  app.disable('x-powered-by');
 
   app.use(cookieParser());
   app.use(requestContextMiddleware);
@@ -34,6 +41,8 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  app.useGlobalFilters(new PrismaExceptionFilter());
 
   app.enableShutdownHooks();
 

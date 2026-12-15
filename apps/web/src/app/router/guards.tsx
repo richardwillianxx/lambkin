@@ -26,6 +26,13 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
+/** Só aceita caminhos internos ("/algo"), nunca "//site" ou URL completa. */
+function safeInternalPath(path: string | undefined) {
+  return path && path.startsWith("/") && !path.startsWith("//")
+    ? path
+    : "/feed";
+}
+
 function hasSeenOnboarding() {
   try {
     return localStorage.getItem(ONBOARDING_STORAGE_KEY) === "done";
@@ -45,7 +52,9 @@ export function RequireGuest() {
   if (status === "loading") return <LoadingPage />;
 
   if (status === "authenticated") {
-    const from = (location.state as { from?: string } | null)?.from ?? "/feed";
+    const from = safeInternalPath(
+      (location.state as { from?: string } | null)?.from,
+    );
     return <Navigate to={hasSeenOnboarding() ? from : "/onboarding"} replace />;
   }
 

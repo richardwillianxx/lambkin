@@ -8,7 +8,7 @@ import * as argon2 from 'argon2';
 import { AuditService } from '../admin-audit/audit.service';
 import { formatDateOnly } from '../auth/auth-user';
 import { AuthService } from '../auth/auth.service';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { calculateAge, SELF_CONSENT_MIN_AGE } from '../common/age';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangeMyPasswordDto, UpdateMyProfileDto } from './dto/me.dto';
@@ -21,7 +21,7 @@ export class MeService {
     private readonly audit: AuditService,
   ) {}
 
-  async getProfile(user: AccessTokenPayload) {
+  async getProfile(user: AuthenticatedUser) {
     const account = await this.prisma.users.findUnique({
       where: { id: user.sub },
       include: {
@@ -83,7 +83,7 @@ export class MeService {
   }
 
   /** Pessoas das quais o usuário é responsável, com o status da autorização de imagem. */
-  async getDependents(user: AccessTokenPayload) {
+  async getDependents(user: AuthenticatedUser) {
     const links = await this.prisma.person_guardians.findMany({
       where: { guardian_person_id: user.personId, status: 'A' },
       include: {
@@ -122,7 +122,7 @@ export class MeService {
       });
   }
 
-  async updateProfile(user: AccessTokenPayload, dto: UpdateMyProfileDto) {
+  async updateProfile(user: AuthenticatedUser, dto: UpdateMyProfileDto) {
     const email =
       dto.email === undefined ? undefined : dto.email?.trim() || null;
     const whatsapp =
@@ -197,7 +197,7 @@ export class MeService {
     return this.getProfile(user);
   }
 
-  async changePassword(user: AccessTokenPayload, dto: ChangeMyPasswordDto) {
+  async changePassword(user: AuthenticatedUser, dto: ChangeMyPasswordDto) {
     const account = await this.prisma.users.findUnique({
       where: { id: user.sub },
     });

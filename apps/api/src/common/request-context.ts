@@ -16,12 +16,10 @@ export function requestContextMiddleware(
   _response: Response,
   next: NextFunction,
 ) {
-  const forwarded = request.headers['x-forwarded-for'];
-  const forwardedIp = Array.isArray(forwarded)
-    ? forwarded[0]
-    : forwarded?.split(',')[0];
-
-  const ipAddress = (forwardedIp ?? request.ip ?? '').trim().slice(0, 45);
+  // request.ip já respeita o 'trust proxy' do Express: só usa o
+  // X-Forwarded-For quando TRUST_PROXY=true. Ler o cabeçalho direto
+  // deixaria qualquer cliente forjar o IP gravado na auditoria.
+  const ipAddress = (request.ip ?? '').trim().slice(0, 45);
 
   storage.run({ ipAddress: ipAddress || null }, next);
 }

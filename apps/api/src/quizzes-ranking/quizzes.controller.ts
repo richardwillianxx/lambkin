@@ -12,7 +12,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SubmitQuizAttemptDto } from './dto/attempt.dto';
@@ -34,7 +34,7 @@ export class RankingController {
   @Get()
   getGeneralRanking(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Query('congregationId')
     congregationId?: string,
     @Query('limit')
@@ -62,7 +62,7 @@ export class QuizzesController {
   @Post()
   create(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Body()
     dto: CreateQuizDto,
   ) {
@@ -72,7 +72,7 @@ export class QuizzesController {
   @Get()
   findAll(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
   ) {
     return this.quizzesService.findAll(user);
   }
@@ -80,7 +80,7 @@ export class QuizzesController {
   @Get(':id/my-attempts')
   getMyAttempts(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
   ) {
@@ -90,7 +90,7 @@ export class QuizzesController {
   @Get(':id/attempts/:attemptId')
   getAttemptDetail(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
     @Param('attemptId', ParseIntPipe)
@@ -102,7 +102,7 @@ export class QuizzesController {
   @Get(':id/ranking')
   getRanking(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
     @Query('congregationId')
@@ -121,7 +121,7 @@ export class QuizzesController {
   @Get(':id')
   findOne(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
   ) {
@@ -131,7 +131,7 @@ export class QuizzesController {
   @Patch(':id')
   update(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
     @Body()
@@ -143,7 +143,7 @@ export class QuizzesController {
   @Put(':id/structure')
   updateStructure(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
     @Body()
@@ -155,7 +155,7 @@ export class QuizzesController {
   @Patch(':id/state')
   updateState(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
     @Body()
@@ -167,7 +167,7 @@ export class QuizzesController {
   @Post(':id/attempts')
   submitAttempt(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
     @Body()
@@ -179,7 +179,7 @@ export class QuizzesController {
   @Delete(':id')
   remove(
     @CurrentUser()
-    user: AccessTokenPayload,
+    user: AuthenticatedUser,
     @Param('id', ParseIntPipe)
     quizId: number,
   ) {

@@ -9,7 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import type { AccessTokenPayload } from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthorizeImageDto } from './dto/image-authorization.dto';
 import { ImageAuthorizationService } from './image-authorization.service';
@@ -23,7 +23,7 @@ export class ImageAuthorizationController {
 
   @Post(':personId')
   authorize(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('personId', ParseIntPipe)
     personId: number,
     @Body() dto: AuthorizeImageDto,
@@ -33,7 +33,7 @@ export class ImageAuthorizationController {
 
   @Get(':personId')
   findOne(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('personId', ParseIntPipe)
     personId: number,
   ) {
@@ -42,7 +42,7 @@ export class ImageAuthorizationController {
 
   @Delete(':personId')
   revoke(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('personId', ParseIntPipe)
     personId: number,
   ) {
