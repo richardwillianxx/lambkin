@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -55,23 +55,31 @@ export function RecitativeDetailsPage() {
           item.bible_verse,
         )}
         actions={
-          canManage && (
-            <>
-              <Button asChild variant="outline">
-                <Link to={`/recitatives/${item.id}/edit`}>
-                  <Pencil className="size-4" />
-                  Editar
-                </Link>
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Trash2 className="size-4" />
-                Excluir
-              </Button>
-            </>
-          )
+          <>
+            <Button asChild variant="outline">
+              <Link to={`/recitatives/print?ids=${item.id}`}>
+                <Printer className="size-4" />
+                Imprimir ficha
+              </Link>
+            </Button>
+            {canManage && (
+              <>
+                <Button asChild variant="outline">
+                  <Link to={`/recitatives/${item.id}/edit`}>
+                    <Pencil className="size-4" />
+                    Editar
+                  </Link>
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  <Trash2 className="size-4" />
+                  Excluir
+                </Button>
+              </>
+            )}
+          </>
         }
       />
 
@@ -92,12 +100,9 @@ export function RecitativeDetailsPage() {
               />
             )}
             {item.after_text && (
-              <InfoRow label="Depois de" value={item.after_text} />
+              <InfoRow label="Após" value={item.after_text} />
             )}
-            <InfoRow
-              label="Cadastrado por"
-              value={item.users.person.preferred_name}
-            />
+            <InfoRow label="Auxiliar" value={item.users.person.full_name} />
           </dl>
         </CardContent>
       </Card>

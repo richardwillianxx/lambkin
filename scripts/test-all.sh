@@ -96,6 +96,10 @@ run_test \
   "test-liked.sh" \
   "MINHAS CURTIDAS"
 
+run_test \
+  "test-recitative-sheet.sh" \
+  "FICHA DE RECITATIVO"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

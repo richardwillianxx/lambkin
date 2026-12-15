@@ -28,27 +28,59 @@ import {
   isAdmin,
 } from "@/lib/permissions";
 
-const schema = z.object({
-  name: z.string().trim().min(2, "Informe quem vai recitar.").max(150),
-  gender: z.enum(["MALE", "FEMALE"]),
-  groupNumber: z.enum(["FIRST", "SECOND", "THIRD", "FOURTH"]),
-  bibleBook: z.string().trim().min(2, "Informe o livro.").max(60),
-  bibleChapter: z.coerce.number().int().min(1, "Capítulo inválido.").max(200),
-  bibleVerse: z
-    .string()
-    .trim()
-    .min(1, "Informe o(s) versículo(s).")
-    .max(30)
-    .regex(/^[0-9][0-9\-–, ]*$/, "Use números, como 16 ou 1-4."),
-  recitativeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
-  congregationId: z.coerce.number().int().optional(),
-  afterText: z.string().trim().max(500).optional(),
-  recitersCount: z
-    .union([z.literal(""), z.coerce.number().int().min(1).max(500)])
-    .optional(),
-});
+const schema = z
+  .object({
+    name: z.string().trim().min(2, "Informe quem vai recitar.").max(150),
+    gender: z.enum(["MALE", "FEMALE"]),
+    groupNumber: z.enum(["FIRST", "SECOND", "THIRD", "FOURTH"]),
+    bibleBook: z.string().trim().min(2, "Informe o livro.").max(60),
+    bibleChapter: z.coerce.number().int().min(1, "Capítulo inválido.").max(200),
+    verseStart: z.coerce
+      .number({ message: "Informe o verso." })
+      .int()
+      .min(1, "Informe o verso.")
+      .max(200),
+    verseEnd: z
+      .union([z.literal(""), z.coerce.number().int().min(1).max(200)])
+      .optional(),
+    recitativeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+    congregationId: z.coerce.number().int().optional(),
+    afterText: z.string().trim().max(500).optional(),
+    recitersCount: z
+      .union([z.literal(""), z.coerce.number().int().min(1).max(500)])
+      .optional(),
+  })
+  .refine(
+    (values) =>
+      values.verseEnd === "" ||
+      values.verseEnd === undefined ||
+      values.verseEnd >= values.verseStart,
+    { path: ["verseEnd"], message: "Deve ser igual ou maior que o inicial." },
+  );
 
 type FormInput = z.input<typeof schema>;
+
+/** Registros antigos podem ter só o texto ("16-17"): tenta separar. */
+function versesFromRecord(data: {
+  bible_verse: string;
+  verse_start: number | null;
+  verse_end: number | null;
+}) {
+  if (data.verse_start !== null) {
+    return {
+      verseStart: data.verse_start,
+      verseEnd:
+        data.verse_end !== null && data.verse_end !== data.verse_start
+          ? data.verse_end
+          : ("" as const),
+    };
+  }
+  const match = /^(\d+)(?:\s*[-–]\s*(\d+))?/.exec(data.bible_verse);
+  return {
+    verseStart: match ? Number(match[1]) : ("" as unknown as number),
+    verseEnd: match?.[2] ? Number(match[2]) : ("" as const),
+  };
+}
 type FormValues = z.output<typeof schema>;
 
 function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
@@ -72,7 +104,8 @@ function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
       groupNumber: "FIRST",
       bibleBook: "",
       bibleChapter: 1,
-      bibleVerse: "",
+      verseStart: "" as unknown as number,
+      verseEnd: "",
       recitativeDate: todayDateOnly(),
       congregationId: user.congregation.id,
       afterText: "",
@@ -89,7 +122,7 @@ function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
       groupNumber: data.group_number,
       bibleBook: data.bible_book,
       bibleChapter: data.bible_chapter,
-      bibleVerse: data.bible_verse,
+      ...versesFromRecord(data),
       recitativeDate: data.recitative_date.slice(0, 10),
       congregationId: data.congregation_id,
       afterText: data.after_text ?? "",
@@ -114,7 +147,11 @@ function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
       groupNumber: values.groupNumber,
       bibleBook: values.bibleBook,
       bibleChapter: values.bibleChapter,
-      bibleVerse: values.bibleVerse,
+      verseStart: values.verseStart,
+      verseEnd:
+        values.verseEnd === "" || values.verseEnd === undefined
+          ? null
+          : values.verseEnd,
       recitativeDate: values.recitativeDate,
       afterText: values.afterText || null,
       recitersCount:
@@ -197,7 +234,7 @@ function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
       </FormSection>
 
       <FormSection title="Passagem">
-        <div className="grid gap-5 sm:grid-cols-[1fr_120px_140px]">
+        <div className="grid gap-5 sm:grid-cols-[1fr_110px_110px_110px]">
           <FormField
             label="Livro"
             htmlFor="bibleBook"
@@ -225,15 +262,31 @@ function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
             />
           </FormField>
           <FormField
-            label="Versículo(s)"
-            htmlFor="bibleVerse"
+            label="Do verso"
+            htmlFor="verseStart"
             required
-            error={errors.bibleVerse?.message}
+            error={errors.verseStart?.message}
           >
             <Input
-              id="bibleVerse"
-              placeholder="Ex.: 1-4"
-              {...register("bibleVerse")}
+              id="verseStart"
+              type="number"
+              min={1}
+              placeholder="1"
+              {...register("verseStart")}
+            />
+          </FormField>
+          <FormField
+            label="Ao verso"
+            htmlFor="verseEnd"
+            hint="Opcional."
+            error={errors.verseEnd?.message}
+          >
+            <Input
+              id="verseEnd"
+              type="number"
+              min={1}
+              placeholder="4"
+              {...register("verseEnd")}
             />
           </FormField>
         </div>
@@ -267,9 +320,9 @@ function RecitativeForm({ recitativeId }: { recitativeId?: number }) {
             />
           </FormField>
           <FormField
-            label="Depois de"
+            label="Após"
             htmlFor="afterText"
-            hint="Opcional. Ex.: depois do hino de abertura."
+            hint="Opcional. Depois de quem ou do quê. Ex.: após o hino 5."
             className="sm:col-span-2"
           >
             <Textarea id="afterText" rows={2} {...register("afterText")} />

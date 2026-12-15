@@ -505,6 +505,10 @@ export type Recitative = {
   bible_book: string;
   bible_chapter: number;
   bible_verse: string;
+  /** Do verso... (nulo em registros antigos com formato livre) */
+  verse_start: number | null;
+  /** ...ao verso */
+  verse_end: number | null;
   gender: Gender;
   congregation_id: number;
   created_by_user_id: number;
@@ -522,7 +526,8 @@ export type RecitativePayload = {
   groupNumber: RecitativeGroup;
   bibleBook: string;
   bibleChapter: number;
-  bibleVerse: string;
+  verseStart: number;
+  verseEnd: number | null;
   gender: Gender;
   congregationId?: number;
   recitativeDate: string;

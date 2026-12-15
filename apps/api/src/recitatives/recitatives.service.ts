@@ -9,6 +9,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { assertAllowed, Permissions } from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRecitativeDto, UpdateRecitativeDto } from './dto/recitative.dto';
+import { resolveVerses } from './verses';
 
 @Injectable()
 export class RecitativesService {
@@ -24,6 +25,11 @@ export class RecitativesService {
     );
 
     const recitativeDate = this.parseDate(dto.recitativeDate);
+    const verses = resolveVerses(dto);
+
+    if (!verses) {
+      throw new BadRequestException('Informe o verso.');
+    }
 
     const recitative = await this.prisma.recitatives.create({
       data: {
@@ -31,7 +37,7 @@ export class RecitativesService {
         group_number: dto.groupNumber,
         bible_book: dto.bibleBook,
         bible_chapter: dto.bibleChapter,
-        bible_verse: dto.bibleVerse,
+        ...verses,
         gender: dto.gender,
         congregation_id: congregationId,
         created_by_user_id: user.sub,
@@ -72,6 +78,8 @@ export class RecitativesService {
         bible_book: true,
         bible_chapter: true,
         bible_verse: true,
+        verse_start: true,
+        verse_end: true,
         gender: true,
         congregation_id: true,
         created_by_user_id: true,
@@ -128,6 +136,8 @@ export class RecitativesService {
         bible_book: true,
         bible_chapter: true,
         bible_verse: true,
+        verse_start: true,
+        verse_end: true,
         gender: true,
         congregation_id: true,
         created_by_user_id: true,
@@ -169,6 +179,8 @@ export class RecitativesService {
 
     this.ensureCanManage(user, recitative.created_by_user_id);
 
+    const verses = resolveVerses(dto);
+
     const updated = await this.prisma.recitatives.update({
       where: {
         id: recitativeId,
@@ -178,7 +190,7 @@ export class RecitativesService {
         group_number: dto.groupNumber,
         bible_book: dto.bibleBook,
         bible_chapter: dto.bibleChapter,
-        bible_verse: dto.bibleVerse,
+        ...(verses ?? {}),
         gender: dto.gender,
         recitative_date:
           dto.recitativeDate !== undefined

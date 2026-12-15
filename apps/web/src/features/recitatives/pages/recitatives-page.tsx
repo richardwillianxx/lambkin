@@ -1,4 +1,4 @@
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, Plus, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -52,14 +52,22 @@ export function RecitativesPage() {
             : `Recitativos da ${user.congregation.name}.`
         }
         actions={
-          canCreateRecitative(user) && (
-            <Button asChild>
-              <Link to="/recitatives/new">
-                <Plus className="size-4" />
-                Novo recitativo
+          <>
+            <Button asChild variant="outline">
+              <Link to="/recitatives/print">
+                <Printer className="size-4" />
+                Imprimir fichas
               </Link>
             </Button>
-          )
+            {canCreateRecitative(user) && (
+              <Button asChild>
+                <Link to="/recitatives/new">
+                  <Plus className="size-4" />
+                  Novo recitativo
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
 
