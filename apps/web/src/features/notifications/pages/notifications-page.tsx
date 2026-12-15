@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   MessageCircle,
   Pin,
+  Vote,
   ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -40,6 +41,7 @@ const icons: Record<NotificationType, LucideIcon> = {
   BIRTHDAY: Cake,
   EVENT_REMINDER_DAY: CalendarClock,
   EVENT_REMINDER_HOUR: CalendarClock,
+  POLL_CREATED: Vote,
 };
 
 export function NotificationsPage() {

@@ -15,6 +15,7 @@ import { ModerationModule } from './moderation/moderation.module';
 import { NotificationsApiModule } from './notifications/notifications-api.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PeopleUsersModule } from './people-users/people-users.module';
+import { PollsModule } from './polls/polls.module';
 import { PostsMediaModule } from './posts-media/posts-media.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QuizzesRankingModule } from './quizzes-ranking/quizzes-ranking.module';
@@ -43,6 +44,7 @@ import { RecitativesModule } from './recitatives/recitatives.module';
     ModerationModule,
     NotificationsApiModule,
     PeopleUsersModule,
+    PollsModule,
     PostsMediaModule,
     QuizzesRankingModule,
     RecitativesModule,

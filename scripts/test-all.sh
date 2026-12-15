@@ -88,6 +88,10 @@ run_test \
   "test-events.sh" \
   "AGENDA"
 
+run_test \
+  "test-polls.sh" \
+  "ENQUETES"
+
 echo
 echo "========================================"
 echo " [PASS] BACKEND TEST SUITE COMPLETED"

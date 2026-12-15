@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Trophy,
   UserCog,
+  Vote,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -33,6 +34,7 @@ export const mainNavigation: NavItem[] = [
   { label: "Ranking", to: "/ranking", icon: Trophy },
   { label: "Recitativos", to: "/recitatives", icon: BookOpen },
   { label: "Agenda", to: "/agenda", icon: CalendarDays },
+  { label: "Enquetes", to: "/polls", icon: Vote },
   {
     label: "Notificações",
     to: "/notifications",

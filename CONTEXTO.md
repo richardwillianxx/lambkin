@@ -16,6 +16,16 @@
 
 ---
 
+## 0.6 Enquetes (12/12/2026)
+
+- Banco (migration `20261212000000_polls`): `polls`, `poll_options` (2 a 10, na ordem) e `poll_votes` (um voto por pessoa em cada opção).
+- Aba própria "Enquetes" (fora do feed). Ministério, Auxiliar ou Admin criam; a congregação recebe `POLL_CREATED` no sininho. Só quem é da congregação vota; o Admin de fora acompanha.
+- Escolha única ou múltipla; dá para mudar ou tirar o voto enquanto está aberta. Encerra manualmente ou sozinha na data (até 90 dias).
+- Resultado: "depois de votar" (padrão), "sempre" ou "só quando encerrar". Quem gerencia sempre vê. **Votos anônimos**: a API nunca devolve quem votou.
+- API: `GET /polls?status=open|closed`, `GET /polls/:id`, `POST /polls`, `POST|DELETE /polls/:id/vote`, `POST /polls/:id/close`, `DELETE /polls/:id`. Testes: `scripts/test-polls.sh` (40).
+
+---
+
 ## 0.5 Agenda da congregação (11/12/2026)
 
 - Banco (migration `20261211220000_events`): `events` (título, tipo, local, descrição, início, duração, repetição `NONE`/`WEEKLY`/`BIWEEKLY`/`MONTHLY`, data final opcional) e `event_reminders` (lembretes já enviados, um por ocorrência e tipo, índice único).
@@ -90,7 +100,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 1. ~~Comentários, notificações e moderação~~ (feito)
 2. ~~Avisos fixados e aniversariantes~~ (feito)
 3. ~~Agenda da congregação~~ (feito): Ministério e Auxiliar criam; evento único ou repetido; só a própria congregação vê (aba geral no futuro); lembrete no sininho 1 dia e 1 hora antes. **Sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
-4. Enquetes numa aba própria (não no feed)
+4. ~~Enquetes numa aba própria~~ (feito)
 5. "Minhas curtidas" no perfil
 6. Ficha de recitativo: versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
 7. Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões

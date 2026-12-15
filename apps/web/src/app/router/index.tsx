@@ -133,6 +133,20 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/polls",
+                ...page(
+                  () => import("@/features/polls/pages/polls-page"),
+                  "PollsPage",
+                ),
+              },
+              {
+                path: "/polls/new",
+                ...page(
+                  () => import("@/features/polls/pages/new-poll-page"),
+                  "NewPollPage",
+                ),
+              },
+              {
                 path: "/notifications",
                 ...page(
                   () =>
