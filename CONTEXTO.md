@@ -255,6 +255,7 @@ O frontend deixou de ser demonstração: **todas as telas usam a API real**, com
 | Área | Mudança |
 |---|---|
 | Primeiro acesso | `pnpm --filter api bootstrap:admin` cria congregação + System Admin (interativo ou via `BOOTSTRAP_*`). Recusa se já houver admin, salvo `--force`. |
+| Dados de exemplo (só local) | `pnpm --filter api seed:demo` enche a congregação do admin (`DEMO_ADMIN_USERNAME`, padrão `admin`) com pessoas, crianças, publicações, quizzes, recitativos, agenda, enquetes, vídeos reais do YouTube, designs, convites, denúncias, auditoria e notificações, mais uma 2ª congregação. Contas `demo_*` com a senha `DEMO_PASSWORD` (padrão `Lambkin2026`). `-- --reset` recria; `-- --remove` apaga só o que é de exemplo (marcado com `[exemplo]`). Recusa `NODE_ENV=production`. |
 | Configuração | Validação do `.env` na subida; `.env.example` na raiz e em `apps/web`. |
 | Health | `GET /health` testa o banco. `GET /` retorna `{ name, status }`. |
 | `start:prod` | Corrigido para `node dist/src/main` (item 8.27). |
