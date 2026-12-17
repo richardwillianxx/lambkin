@@ -8,7 +8,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../admin-audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
-import { SubmitQuizAttemptDto } from './dto/attempt.dto';
+import { CancelQuizAttemptDto, SubmitQuizAttemptDto } from './dto/attempt.dto';
 import { QuizzesService } from './quizzes.service';
 
 @Injectable()
@@ -171,13 +171,7 @@ export class QuizAttemptsService {
       // ficam em fila e a contagem de tentativas não é burlada.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.sub} FOR UPDATE`;
 
-      const attemptsUsed = await tx.quiz_attempts.count({
-        where: {
-          quiz_id: quizId,
-          user_id: user.sub,
-          status: 'A',
-        },
-      });
+      const attemptsUsed = await this.countUsed(tx, quizId, user.sub);
 
       if (attemptsUsed >= quiz.max_attempts) {
         throw new BadRequestException(
@@ -273,9 +267,11 @@ export class QuizAttemptsService {
       );
     }
 
-    const attemptsUsed = await this.prisma.quiz_attempts.count({
-      where: { quiz_id: quizId, user_id: attempt.user_id, status: 'A' },
-    });
+    const attemptsUsed = await this.countUsed(
+      this.prisma,
+      quizId,
+      attempt.user_id,
+    );
 
     const revealCorrect =
       isManager ||
@@ -422,6 +418,70 @@ export class QuizAttemptsService {
       items: top.map(withUser),
       me: me ? withUser(me) : null,
     };
+  }
+
+  /**
+   * Cancela o quiz em andamento (saiu da tela, trocou de aba ou desistiu).
+   * A tentativa conta como usada, mas não entra no ranking.
+   */
+  async cancelAttempt(
+    user: AuthenticatedUser,
+    quizId: number,
+    dto: CancelQuizAttemptDto,
+  ) {
+    const quiz = await this.quizzesService.getQuizOrThrow(quizId);
+
+    if (quiz.quiz_state !== 'ACTIVE') {
+      throw new BadRequestException('Este quiz não está aberto.');
+    }
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.sub} FOR UPDATE`;
+
+      const used = await this.countUsed(tx, quizId, user.sub);
+      if (used >= quiz.max_attempts) {
+        // Já não tinha tentativa: nada a cancelar.
+        return { attemptsRemaining: 0, recorded: false };
+      }
+
+      await tx.quiz_cancellations.create({
+        data: { quiz_id: quizId, user_id: user.sub, reason: dto.reason },
+      });
+
+      return {
+        attemptsRemaining: quiz.max_attempts - (used + 1),
+        recorded: true,
+      };
+    });
+
+    if (result.recorded) {
+      await this.audit.log({
+        userId: user.sub,
+        action: 'QUIZ_ATTEMPT_CANCEL',
+        entityType: 'quiz',
+        entityId: quizId,
+        metadata: { reason: dto.reason },
+      });
+    }
+
+    return result;
+  }
+
+  /** Tentativas usadas = respondidas + canceladas. */
+  private async countUsed(
+    db: Pick<Prisma.TransactionClient, 'quiz_attempts' | 'quiz_cancellations'>,
+    quizId: number,
+    userId: number,
+  ) {
+    const [attempts, cancellations] = await Promise.all([
+      db.quiz_attempts.count({
+        where: { quiz_id: quizId, user_id: userId, status: 'A' },
+      }),
+      db.quiz_cancellations.count({
+        where: { quiz_id: quizId, user_id: userId },
+      }),
+    ]);
+    return attempts + cancellations;
   }
 
   async getMyAttempts(user: AuthenticatedUser, quizId: number) {

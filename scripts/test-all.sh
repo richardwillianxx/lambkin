@@ -97,6 +97,10 @@ run_test \
   "VÍDEOS"
 
 run_test \
+  "test-quiz-cancel.sh" \
+  "CANCELAR QUIZ"
+
+run_test \
   "test-liked.sh" \
   "MINHAS CURTIDAS"
 

@@ -153,3 +153,16 @@ export function useSubmitAttempt() {
     onSuccess: invalidate,
   });
 }
+
+export type CancelReason = "LEFT_PAGE" | "TAB_HIDDEN" | "GAVE_UP";
+
+/**
+ * Cancela o quiz em andamento (a tentativa conta como usada).
+ * keepalive: a requisição continua mesmo se a página estiver fechando.
+ */
+export function cancelQuizAttempt(quizId: number, reason: CancelReason) {
+  return api<{ attemptsRemaining: number; recorded: boolean }>(
+    `/quizzes/${quizId}/attempts/cancel`,
+    { method: "POST", body: { reason }, keepalive: true },
+  );
+}

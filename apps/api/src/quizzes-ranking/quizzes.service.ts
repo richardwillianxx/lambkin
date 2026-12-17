@@ -55,7 +55,7 @@ export class QuizzesService {
       return [];
     }
 
-    const [questionStats, attemptStats] = await Promise.all([
+    const [questionStats, attemptStats, cancelStats] = await Promise.all([
       this.prisma.quiz_questions.groupBy({
         by: ['quiz_id'],
         where: { quiz_id: { in: quizIds }, status: 'A' },
@@ -68,17 +68,26 @@ export class QuizzesService {
         _count: { _all: true },
         _max: { score: true, correct_answers: true },
       }),
+      this.prisma.quiz_cancellations.groupBy({
+        by: ['quiz_id'],
+        where: { quiz_id: { in: quizIds }, user_id: user.sub },
+        _count: { _all: true },
+      }),
     ]);
 
     return quizzes.map((quiz) => {
       const questions = questionStats.find((item) => item.quiz_id === quiz.id);
       const attempts = attemptStats.find((item) => item.quiz_id === quiz.id);
+      const cancelled = cancelStats.find((item) => item.quiz_id === quiz.id);
 
       return {
         ...quiz,
         questionCount: questions?._count._all ?? 0,
         totalPoints: questions?._sum.points ?? 0,
-        myAttemptsCount: attempts?._count._all ?? 0,
+        // Tentativas usadas = respondidas + canceladas (saiu do quiz).
+        myAttemptsCount:
+          (attempts?._count._all ?? 0) + (cancelled?._count._all ?? 0),
+        myCancelledCount: cancelled?._count._all ?? 0,
         myBestScore: attempts?._max.score ?? null,
         myBestCorrectAnswers: attempts?._max.correct_answers ?? null,
         canManage: Permissions.canManageQuiz(user, quiz.created_by_user_id),

@@ -177,6 +177,8 @@ export function QuizDetailsPage() {
               <CardTitle className="text-base">Minhas tentativas</CardTitle>
               <p className="text-sm text-muted-foreground">
                 {data.myAttemptsCount} de {data.max_attempts} usadas
+                {data.myCancelledCount > 0 &&
+                  ` (${pluralize(data.myCancelledCount, "cancelada", "canceladas")})`}
               </p>
             </CardHeader>
             <CardContent>

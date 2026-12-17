@@ -99,6 +99,8 @@ type RequestOptions = {
   signal?: AbortSignal;
   /** false para rotas públicas (login, códigos). */
   auth?: boolean;
+  /** Continua mesmo se a página fechar (ex.: cancelar quiz ao sair). */
+  keepalive?: boolean;
 };
 
 function buildUrl(path: string, query?: RequestOptions["query"]) {
@@ -138,6 +140,7 @@ async function rawRequest(path: string, options: RequestOptions) {
           : undefined,
       credentials: "include",
       signal: options.signal,
+      keepalive: options.keepalive,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError")

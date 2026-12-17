@@ -15,7 +15,7 @@ import {
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { SubmitQuizAttemptDto } from './dto/attempt.dto';
+import { CancelQuizAttemptDto, SubmitQuizAttemptDto } from './dto/attempt.dto';
 import {
   CreateQuizDto,
   UpdateQuizDto,
@@ -162,6 +162,19 @@ export class QuizzesController {
     dto: UpdateQuizStateDto,
   ) {
     return this.quizStructureService.updateState(user, quizId, dto);
+  }
+
+  /** Saiu da tela, trocou de aba ou desistiu: a tentativa conta como usada. */
+  @Post(':id/attempts/cancel')
+  cancelAttempt(
+    @CurrentUser()
+    user: AuthenticatedUser,
+    @Param('id', ParseIntPipe)
+    quizId: number,
+    @Body()
+    dto: CancelQuizAttemptDto,
+  ) {
+    return this.quizAttemptsService.cancelAttempt(user, quizId, dto);
   }
 
   @Post(':id/attempts')
