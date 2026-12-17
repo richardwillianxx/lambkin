@@ -11,8 +11,14 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useEvents, type EventOccurrence } from "@/features/agenda/api";
+import {
+  useEvents,
+  useReminderPrefs,
+  type EventOccurrence,
+} from "@/features/agenda/api";
 import { EventQuickView } from "@/features/agenda/components/event-quick-view";
+import { ReminderSettingsButton } from "@/features/agenda/components/reminder-settings";
+import { describeReminderPrefs } from "@/features/agenda/reminder-summary";
 import { EventRow } from "@/features/agenda/components/event-row";
 import { MonthCalendar } from "@/features/agenda/components/month-calendar";
 import { capitalizeFirst, localDateOnly } from "@/features/agenda/event-labels";
@@ -43,6 +49,7 @@ export function AgendaPage() {
   const [selectedDay, setSelectedDay] = useState<string | null>(todayKey);
   const [opened, setOpened] = useState<EventOccurrence | null>(null);
   const canManage = canPostForCongregation(user);
+  const reminderPrefs = useReminderPrefs();
 
   function move(delta: number) {
     setSelectedDay(null);
@@ -63,22 +70,27 @@ export function AgendaPage() {
     <PageContainer size="wide">
       <PageHeader
         title="Agenda"
-        description={`Cultos, ensaios e reuniões da ${user.congregation.name}. Você recebe um lembrete no sininho 1 dia e 1 hora antes.`}
+        description={`Cultos, ensaios e reuniões da ${user.congregation.name}. ${
+          reminderPrefs.data ? describeReminderPrefs(reminderPrefs.data) : ""
+        }`}
         actions={
-          canManage && (
-            <Button asChild>
-              <Link
-                to={
-                  selectedDay && selectedDay >= todayKey
-                    ? `/agenda/new?date=${selectedDay}`
-                    : "/agenda/new"
-                }
-              >
-                <Plus className="size-4" />
-                Novo evento
-              </Link>
-            </Button>
-          )
+          <div className="flex flex-wrap gap-2">
+            <ReminderSettingsButton />
+            {canManage && (
+              <Button asChild>
+                <Link
+                  to={
+                    selectedDay && selectedDay >= todayKey
+                      ? `/agenda/new?date=${selectedDay}`
+                      : "/agenda/new"
+                  }
+                >
+                  <Plus className="size-4" />
+                  Novo evento
+                </Link>
+              </Button>
+            )}
+          </div>
         }
       />
 

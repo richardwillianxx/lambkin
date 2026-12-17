@@ -105,6 +105,10 @@ run_test \
   "FOTO DO EVENTO"
 
 run_test \
+  "test-event-reminder-prefs.sh" \
+  "LEMBRETES PERSONALIZADOS DA AGENDA"
+
+run_test \
   "test-quiz-cancel.sh" \
   "CANCELAR QUIZ"
 

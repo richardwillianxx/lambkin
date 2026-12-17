@@ -42,8 +42,10 @@ export function describeNotification(notification: AppNotification): {
         title: `Hoje é aniversário de ${notification.preview ?? "alguém da congregação"} 🎉`,
         link: "/feed",
       };
+    case "EVENT_REMINDER_WEEK":
+      return { title: "Chegando na agenda (menos de 1 semana)", link };
     case "EVENT_REMINDER_DAY":
-      return { title: "Lembrete da agenda", link };
+      return { title: "Lembrete da agenda (menos de 1 dia)", link };
     case "EVENT_REMINDER_HOUR":
       return { title: "Começa em 1 hora", link };
     case "POLL_CREATED":

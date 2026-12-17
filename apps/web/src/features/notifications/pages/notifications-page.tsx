@@ -27,6 +27,7 @@ import {
   useNotifications,
   useUnreadCount,
 } from "@/features/notifications/api";
+import { ReminderSettingsButton } from "@/features/agenda/components/reminder-settings";
 import { describeNotification } from "@/features/notifications/notification-text";
 import type { AppNotification, NotificationType } from "@/lib/api/types";
 import { formatRelative } from "@/lib/format";
@@ -40,6 +41,7 @@ const icons: Record<NotificationType, LucideIcon> = {
   REPORT_CREATED: Flag,
   PINNED_NOTICE: Pin,
   BIRTHDAY: Cake,
+  EVENT_REMINDER_WEEK: CalendarClock,
   EVENT_REMINDER_DAY: CalendarClock,
   EVENT_REMINDER_HOUR: CalendarClock,
   POLL_CREATED: Vote,
@@ -56,18 +58,21 @@ export function NotificationsPage() {
     <PageContainer size="narrow">
       <PageHeader
         title="Notificações"
-        description="Comentários, reações, quizzes novos e avisos."
+        description="Comentários, reações, quizzes novos, avisos e lembretes da agenda."
         actions={
-          (unread.data ?? 0) > 0 && (
-            <Button
-              variant="outline"
-              onClick={() => markAll.mutate()}
-              disabled={markAll.isPending}
-            >
-              <CheckCheck className="size-4" />
-              Marcar todas como lidas
-            </Button>
-          )
+          <div className="flex flex-wrap gap-2">
+            <ReminderSettingsButton variant="ghost" />
+            {(unread.data ?? 0) > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => markAll.mutate()}
+                disabled={markAll.isPending}
+              >
+                <CheckCheck className="size-4" />
+                Marcar todas como lidas
+              </Button>
+            )}
+          </div>
         }
       />
 

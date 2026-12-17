@@ -10,11 +10,25 @@ import { NotificationType } from '../notifications/in-app-notification.types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { occurrencesBetween } from './occurrences';
+import { ReminderPreferencesService } from './reminder-preferences.service';
+import {
+  reminderKindFor,
+  wantsReminder,
+  WEEK_MS,
+  type ReminderKind,
+} from './reminder-rules';
 
 /** De quanto em quanto tempo os lembretes são conferidos. */
 const CHECK_INTERVAL_MS = 5 * 60_000;
-const HOUR_MS = 60 * 60_000;
-const DAY_MS = 24 * HOUR_MS;
+
+const NOTIFICATION_BY_KIND: Record<
+  ReminderKind,
+  (typeof NotificationType)[keyof typeof NotificationType]
+> = {
+  WEEK: NotificationType.EVENT_REMINDER_WEEK,
+  DAY: NotificationType.EVENT_REMINDER_DAY,
+  HOUR: NotificationType.EVENT_REMINDER_HOUR,
+};
 
 function describeStart(start: Date) {
   return new Intl.DateTimeFormat('pt-BR', {
@@ -28,7 +42,9 @@ function describeStart(start: Date) {
 }
 
 /**
- * Lembretes da agenda no sininho: um até 24 h antes e outro 1 h antes.
+ * Lembretes da agenda no sininho: até 1 semana, até 1 dia e 1 hora antes.
+ * Cada pessoa recebe só os que escolheu (quando e de quais tipos de
+ * evento); sem escolha, 1 dia e 1 hora antes de tudo.
  * Cada lembrete é registrado em event_reminders antes de avisar; o índice
  * único garante que ninguém recebe repetido, mesmo com várias instâncias.
  */
@@ -40,6 +56,7 @@ export class EventRemindersService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: InAppNotificationsService,
+    private readonly preferences: ReminderPreferencesService,
   ) {}
 
   onModuleInit() {
@@ -54,7 +71,7 @@ export class EventRemindersService implements OnModuleInit, OnModuleDestroy {
   }
 
   async sendDueReminders(now = new Date()) {
-    const windowEnd = new Date(now.getTime() + DAY_MS);
+    const windowEnd = new Date(now.getTime() + WEEK_MS);
 
     const events = await this.prisma.events.findMany({
       where: { status: 'A', starts_at: { lt: windowEnd } },
@@ -64,10 +81,8 @@ export class EventRemindersService implements OnModuleInit, OnModuleDestroy {
 
     for (const event of events) {
       for (const { start } of occurrencesBetween(event, now, windowEnd)) {
-        if (start <= now) continue;
-
-        const kind =
-          start.getTime() - now.getTime() <= HOUR_MS ? 'HOUR' : 'DAY';
+        const kind = reminderKindFor(start.getTime() - now.getTime());
+        if (!kind) continue;
 
         try {
           await this.prisma.event_reminders.create({
@@ -78,16 +93,17 @@ export class EventRemindersService implements OnModuleInit, OnModuleDestroy {
           throw error;
         }
 
-        const recipients = await this.notifications.congregationUserIds(
+        const members = await this.notifications.congregationUserIds(
           event.congregation_id,
+        );
+        const prefs = await this.preferences.forUsers(members);
+        const recipients = members.filter((id) =>
+          wantsReminder(prefs.get(id)!, kind, event.category),
         );
 
         await this.notifications.notifyMany(recipients, {
           actorUserId: null,
-          type:
-            kind === 'HOUR'
-              ? NotificationType.EVENT_REMINDER_HOUR
-              : NotificationType.EVENT_REMINDER_DAY,
+          type: NOTIFICATION_BY_KIND[kind],
           entityType: 'event',
           entityId: event.id,
           preview: `${event.title} · ${describeStart(start)}`,
