@@ -157,8 +157,11 @@ export class PostsService {
   }
 
   /**
-   * Feed em ordem decrescente. Paginação por cursor: envie `before` com o
-   * menor id já carregado para buscar a próxima página.
+   * Feed do mais novo para o mais antigo. Paginação por cursor: envie
+   * `before` com o menor id já carregado para buscar a próxima página.
+   * A ordem é pelo id (ordem de criação) para combinar com o cursor; ordenar
+   * por created_at fazia "Carregar mais" repetir ou pular publicações quando
+   * as datas não seguiam a ordem dos ids.
    */
   async findAll(user: AuthenticatedUser, query: ListPostsQueryDto = {}) {
     const posts = await this.prisma.posts.findMany({
@@ -172,7 +175,7 @@ export class PostsService {
             this.notPinnedScope(user)),
       },
       include: postInclude,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      orderBy: { id: 'desc' },
       take: clampLimit(query.limit),
     });
 

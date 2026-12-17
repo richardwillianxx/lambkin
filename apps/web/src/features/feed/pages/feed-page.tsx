@@ -1,18 +1,20 @@
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { BookOpen, ChevronRight, ImagePlus, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useCurrentUser } from "@/app/providers/use-auth";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePinnedPosts } from "@/features/posts/api";
 import { NextEventCard } from "@/features/agenda/components/next-event-card";
 import { BirthdayTodayBanner } from "@/features/birthdays/components/birthday-today-banner";
 import { BirthdaysCard } from "@/features/birthdays/components/birthdays-card";
 import { FeedList } from "@/features/posts/components/feed-list";
+import { TodayStrip } from "@/features/feed/components/today-strip";
+import { capitalizeFirst } from "@/features/agenda/event-labels";
 import { PostCard } from "@/features/posts/components/post-card";
-import { useQuizzes } from "@/features/quizzes/api";
 import { useGeneralRanking } from "@/features/ranking/api";
 import { useRecitatives } from "@/features/recitatives/api";
 import {
@@ -43,7 +45,10 @@ export function FeedPage() {
             {greeting()}, {user.preferredName}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Veja o que está acontecendo na sua comunidade.
+            {capitalizeFirst(
+              format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR }),
+            )}{" "}
+            · veja o que está acontecendo na sua comunidade.
           </p>
         </header>
 
@@ -63,11 +68,11 @@ export function FeedPage() {
 
         <BirthdayTodayBanner />
 
+        <TodayStrip />
+
         <PinnedNotices />
 
-        <QuizHighlight />
-
-        <FeedList />
+        <FeedList watchNew />
       </section>
 
       <aside className="hidden lg:block">
@@ -97,43 +102,6 @@ function PinnedNotices() {
         <PostCard key={post.id} post={post} pinned />
       ))}
     </section>
-  );
-}
-
-function QuizHighlight() {
-  const quizzes = useQuizzes();
-
-  const quiz = quizzes.data?.find(
-    (item) =>
-      item.quiz_state === "ACTIVE" && item.myAttemptsCount < item.max_attempts,
-  );
-
-  if (!quiz) return null;
-
-  return (
-    <Card className="mb-6 overflow-hidden border-0 bg-primary py-0 text-primary-foreground shadow-[var(--shadow-card)]">
-      <CardContent className="flex items-center justify-between gap-4 p-5">
-        <div className="min-w-0">
-          <span className="inline-flex h-6 items-center rounded-full bg-primary-foreground/15 px-2.5 text-xs font-medium">
-            Quiz disponível
-          </span>
-          <h2 className="mt-3 truncate text-lg font-semibold">{quiz.title}</h2>
-          <p className="mt-1 text-sm opacity-80">
-            {pluralize(quiz.questionCount, "pergunta", "perguntas")} ·{" "}
-            {quiz.myAttemptsCount === 0
-              ? "você ainda não respondeu"
-              : `${quiz.max_attempts - quiz.myAttemptsCount} tentativa(s) restante(s)`}
-          </p>
-        </div>
-        <Button
-          asChild
-          variant="secondary"
-          className="shrink-0 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
-        >
-          <Link to={`/quizzes/${quiz.id}/play`}>Participar</Link>
-        </Button>
-      </CardContent>
-    </Card>
   );
 }
 

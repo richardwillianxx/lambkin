@@ -1,14 +1,38 @@
-import { LoaderCircle } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowUp, LoaderCircle } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
-import { useFeed } from "@/features/posts/api";
+import { postKeys, useFeed } from "@/features/posts/api";
+import { api } from "@/lib/api/client";
+import type { Post } from "@/lib/api/types";
 import { PostCard } from "@/features/posts/components/post-card";
 
-export function FeedList({ authorUserId }: { authorUserId?: number }) {
+/**
+ * Lista de publicações.
+ * watchNew: confere a cada minuto se chegou publicação nova e mostra o
+ * aviso "Novas publicações" (no Início).
+ */
+export function FeedList({
+  authorUserId,
+  watchNew = false,
+}: {
+  authorUserId?: number;
+  watchNew?: boolean;
+}) {
   const feed = useFeed({ authorUserId });
+  const queryClient = useQueryClient();
+  const reduceMotion = useReducedMotion();
+  const latest = useQuery({
+    queryKey: ["posts", "latest-id"],
+    queryFn: () => api<Post[]>("/posts", { query: { limit: 1 } }),
+    enabled: watchNew,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  });
 
   if (feed.isPending) return <ListSkeleton rows={3} />;
   if (feed.isError)
@@ -30,10 +54,35 @@ export function FeedList({ authorUserId }: { authorUserId?: number }) {
     );
   }
 
+  const newest = latest.data?.[0]?.id;
+  const hasNew = watchNew && newest !== undefined && newest > posts[0].id;
+
   return (
     <div className="space-y-5">
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} />
+      {hasNew && (
+        <div className="sticky top-3 z-20 flex justify-center">
+          <Button
+            size="sm"
+            className="rounded-full shadow-lg"
+            onClick={() => {
+              void queryClient.invalidateQueries({ queryKey: postKeys.all });
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            <ArrowUp className="size-4" />
+            Novas publicações
+          </Button>
+        </div>
+      )}
+      {posts.map((post, index) => (
+        <motion.div
+          key={post.id}
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: Math.min(index, 6) * 0.05 }}
+        >
+          <PostCard post={post} />
+        </motion.div>
       ))}
 
       {feed.hasNextPage && (
