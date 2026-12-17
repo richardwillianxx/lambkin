@@ -12,7 +12,21 @@
 >
 > **Atualização de 11/12/2026 (tarde):** comentários, notificações e moderação (branch `feature/comments-notifications`). Ver **seção 0.2** e o roadmap combinado.
 >
+> **Atualização de 15/12/2026:** códigos só por e-mail (WhatsApp fora desta versão), **Vídeos** (seção 0.10).
+>
 > **Antes de qualquer alteração:** executar `git status`, `git branch --show-current`, `git log --oneline --decorate -10` e `git diff --stat` para confirmar o estado real do repositório. O baseline registrava alterações locais no frontend e nas ilustrações.
+
+---
+
+## 0.10 Vídeos recomendados (15/12/2026)
+
+- Banco (migration `20261215120000_videos`): `video_categories` (nome único por congregação), `videos` (ID do YouTube, título, descrição, canal, público `CHILDREN`/`YOUTH`/`ALL`, destaque, ordem) e `video_category_links` (um vídeo tem uma ou mais categorias).
+- Regras: cada congregação tem os seus vídeos e categorias (o Admin escolhe a congregação). **Ministério, Auxiliar ou Admin** cadastram, editam, organizam e excluem; todos da congregação assistem. O mesmo vídeo não entra duas vezes na congregação. Uma categoria não pode ser excluída se algum vídeo ficaria sem categoria.
+- YouTube: o link é lido por `videos/youtube.ts` (watch, youtu.be, shorts, embed, live, nocookie; com testes). Título e canal vêm do oEmbed público do YouTube (sem chave de API); `VIDEO_OEMBED=off` desliga (sem internet, quem cadastra escreve o título). Vídeo privado/removido ou que o dono não deixa tocar fora do YouTube é recusado.
+- API: `GET /videos?tab=children|recommended|all&categoryId&search&page&limit`, `GET /videos/lookup?url=` (prévia do link), `GET|POST /videos`, `PATCH|DELETE /videos/:id`, `POST /videos/reorder`, `GET|POST /video-categories`, `PATCH|DELETE /video-categories/:id`. Tudo na auditoria (`VIDEO_*`).
+- Abas: **Para crianças** = Crianças + Todos; **Recomendados** = Jovens + Todos. Destaques sempre primeiro, depois a ordem escolhida.
+- Web: menu "Vídeos" (`features/videos`): abas, filtro por categoria, busca, paginação; o vídeo toca dentro do app em `youtube-nocookie.com` com `rel=0`; no Modo Jovem abre direto em "Para crianças". Cadastro colando o link (busca título e capa), público, categorias (cria na hora), destaque; tela "Organizar" com setas; diálogo de categorias.
+- Testes: `scripts/test-videos.sh` (47).
 
 ---
 
@@ -153,7 +167,7 @@ Os scripts de teste antigos agora também limpam `notifications`, `content_repor
 6. ~~Ficha de recitativo~~ (feito): versos "do ... ao ..." em dois campos; Auxiliar = quem cadastrou; "Após" aparece no detalhe; ficha para imprimir no modelo da Congregação Cristã no Brasil, com estrutura para cadastrar outros designs de ficha depois. Gênero, conjunto e quantidade de recitantes continuam no sistema.
 7. ~~Paginação na administração, convite por link (com aprovação), exportar planilha, encerrar sessões~~ (feito)
 8. ~~Código por WhatsApp~~: **fora desta versão** (15/12/2026). Códigos só por e-mail; WhatsApp fica só como contato.
-9. Seção **Vídeos** (YouTube) e **designs de ficha** cadastráveis: ver seção 0.10.
+9. Seção **Vídeos** (YouTube): ver seção 0.10. Designs de ficha cadastráveis: em andamento.
 10. Depois: landing page. Presença **não** vai existir.
 
 ---

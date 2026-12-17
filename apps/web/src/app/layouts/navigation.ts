@@ -5,6 +5,7 @@ import {
   Flag,
   Building2,
   CircleHelp,
+  Clapperboard,
   Home,
   Image,
   LayoutDashboard,
@@ -36,6 +37,7 @@ export const mainNavigation: NavItem[] = [
   { label: "Recitativos", to: "/recitatives", icon: BookOpen },
   { label: "Agenda", to: "/agenda", icon: CalendarDays },
   { label: "Enquetes", to: "/polls", icon: Vote },
+  { label: "Vídeos", to: "/videos", icon: Clapperboard },
   {
     label: "Notificações",
     to: "/notifications",
