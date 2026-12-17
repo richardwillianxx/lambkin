@@ -93,6 +93,10 @@ run_test \
   "ENQUETES"
 
 run_test \
+  "test-poll-link.sh" \
+  "ENQUETE COM LINK PÚBLICO"
+
+run_test \
   "test-videos.sh" \
   "VÍDEOS"
 

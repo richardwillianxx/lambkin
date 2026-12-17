@@ -1,5 +1,6 @@
 import {
   Check,
+  Link2,
   Lock,
   LoaderCircle,
   MoreHorizontal,
@@ -10,6 +11,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { PublicLinkDialog } from "@/features/polls/components/public-link-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +36,7 @@ export function PollCard({ poll }: { poll: Poll }) {
   const [editing, setEditing] = useState(!poll.hasVoted);
   const [confirmClose, setConfirmClose] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const vote = useVotePoll();
   const withdraw = useWithdrawVote();
   const close = useClosePoll();
@@ -109,6 +112,10 @@ export function PollCard({ poll }: { poll: Poll }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
+                  <Link2 className="size-4" />
+                  Link para quem não tem conta
+                </DropdownMenuItem>
                 {poll.isOpen && (
                   <DropdownMenuItem onSelect={() => setConfirmClose(true)}>
                     <Lock className="size-4" />
@@ -217,7 +224,11 @@ export function PollCard({ poll }: { poll: Poll }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">
             {poll.totalVoters !== null
-              ? `${pluralize(poll.totalVoters, "pessoa votou", "pessoas votaram")}.`
+              ? `${pluralize(poll.totalVoters, "pessoa votou", "pessoas votaram")}${
+                  poll.guestVoters
+                    ? ` (${poll.guestVoters} de fora, pelo link)`
+                    : ""
+                }.`
               : poll.resultsVisibility === "AFTER_CLOSE"
                 ? "O resultado aparece quando a enquete encerrar."
                 : "Vote para ver o resultado."}
@@ -284,6 +295,13 @@ export function PollCard({ poll }: { poll: Poll }) {
         </div>
       </CardContent>
 
+      {poll.canManage && (
+        <PublicLinkDialog
+          poll={poll}
+          open={linkOpen}
+          onOpenChange={setLinkOpen}
+        />
+      )}
       <ConfirmDialog
         open={confirmClose}
         onOpenChange={setConfirmClose}
