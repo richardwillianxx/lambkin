@@ -132,6 +132,9 @@ DELETE FROM notifications WHERE FIND_IN_SET(user_id, @old) OR FIND_IN_SET(actor_
 DELETE FROM content_reports WHERE FIND_IN_SET(reporter_user_id, @old) OR FIND_IN_SET(resolved_by_user_id, @old);
 DELETE FROM poll_votes WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM post_comments WHERE FIND_IN_SET(user_id, @old);
+DELETE FROM post_reactions WHERE post_id IN (SELECT id FROM (SELECT id FROM posts WHERE FIND_IN_SET(author_user_id, @old)) AS t);
+DELETE FROM post_comments WHERE post_id IN (SELECT id FROM (SELECT id FROM posts WHERE FIND_IN_SET(author_user_id, @old)) AS t);
+DELETE FROM posts WHERE FIND_IN_SET(author_user_id, @old);
 DELETE FROM post_reactions WHERE FIND_IN_SET(user_id, @old);
 UPDATE posts SET pinned_by_user_id = NULL WHERE FIND_IN_SET(pinned_by_user_id, @old);
 UPDATE invite_requests SET decided_by_user_id = NULL WHERE FIND_IN_SET(decided_by_user_id, @old);
@@ -184,5 +187,22 @@ check(status == 200 and body["total"] >= 1 and "items" in body and body["page"] 
 
 status, body = request("GET", "/users?search=pag_", ADMIN)
 check(isinstance(body, list), "9. Contas sem page: lista (compatível)", type(body).__name__)
+
+# Feed: "Carregar mais" não repete nem pula, mesmo com datas fora da ordem dos ids
+ADMIN_ID = int(mysql("SELECT id FROM users WHERE username = 'pag_admin'"))
+mysql("".join(
+    f"INSERT INTO posts (author_user_id, congregation_id, caption, created_at) VALUES ({ADMIN_ID}, NULL, 'PAGX feed {i}', NOW(3) - INTERVAL {i} DAY);"
+    for i in range(7)
+))
+seen, before = [], None
+for _ in range(5):
+    path = f"/posts?authorUserId={ADMIN_ID}&limit=3" + (f"&before={before}" if before else "")
+    status, page = request("GET", path, ADMIN)
+    if not page:
+        break
+    seen += [post["id"] for post in page]
+    before = page[-1]["id"]
+check(len(seen) == 7 and len(set(seen)) == 7 and seen == sorted(seen, reverse=True),
+      "10. Feed paginado: 7 publicações, sem repetir nem pular, da mais nova para a mais antiga", seen)
 
 print(f"\n[PASS] {PASSED} verificações de paginação concluídas")

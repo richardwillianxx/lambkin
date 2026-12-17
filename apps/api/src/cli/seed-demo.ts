@@ -1471,7 +1471,8 @@ async function createDemo(prisma: Db) {
     congregationId: number | null;
     caption: string;
   }[] = [];
-  for (const post of POSTS) {
+  // Do mais antigo para o mais novo: os ids seguem a ordem das datas.
+  for (const post of [...POSTS].sort((a, b) => b.daysAgo - a.daysAgo)) {
     const authorKey = AUTHOR_ALIAS[post.author] ?? post.author;
     const author = byKey.get(authorKey)!;
     const createdAt = new Date(
