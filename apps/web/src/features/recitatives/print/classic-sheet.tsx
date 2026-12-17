@@ -4,6 +4,7 @@ import type { Recitative } from "@/lib/api/types";
 
 import type { DecorationId } from "./decoration-labels";
 import { Decoration } from "./decorations";
+import { sheetValues } from "./sheet-values";
 
 function Line({
   label,
@@ -28,20 +29,6 @@ function Line({
   );
 }
 
-function verses(item: Recitative) {
-  if (item.verse_start !== null) {
-    return {
-      from: String(item.verse_start),
-      to:
-        item.verse_end !== null && item.verse_end !== item.verse_start
-          ? String(item.verse_end)
-          : "",
-    };
-  }
-  // Registro antigo com texto livre: tudo no primeiro campo.
-  return { from: item.bible_verse, to: "" };
-}
-
 /**
  * Ficha clássica, no modelo de papel da Congregação Cristã no Brasil:
  * NOME, LIVRO, CAPÍTULO, VERSOS ... AO ..., APÓS, RECITATIVO PARA O DIA
@@ -54,8 +41,7 @@ export function ClassicSheet({
   item: Recitative;
   decoration: DecorationId;
 }) {
-  const [year, month, day] = item.recitative_date.slice(0, 10).split("-");
-  const { from, to } = verses(item);
+  const values = sheetValues(item);
 
   return (
     <div className="relative flex h-full flex-col justify-center gap-[5mm] bg-white px-[10mm] py-[6mm] font-sans text-[13pt] text-neutral-900">
@@ -71,10 +57,10 @@ export function ClassicSheet({
             {item.bible_chapter}
           </Line>
           <Line label="Versos" className="w-[18mm]">
-            {from}
+            {values.verseStart}
           </Line>
           <Line label="Ao" className="w-[18mm]">
-            {to}
+            {values.verseEnd}
           </Line>
         </div>
         <Line label="Após">{item.after_text}</Line>
@@ -83,15 +69,15 @@ export function ClassicSheet({
             Recitativo para o dia:
           </span>
           <span className="w-[12mm] border-b border-neutral-500 text-center">
-            {day}
+            {values.day}
           </span>
           /
           <span className="w-[12mm] border-b border-neutral-500 text-center">
-            {month}
+            {values.month}
           </span>
           /
           <span className="w-[18mm] border-b border-neutral-500 text-center">
-            {year}
+            {values.year}
           </span>
         </div>
         <Line label="Auxiliar">{item.users.person.full_name}</Line>
