@@ -22,6 +22,7 @@ import { PostsMediaModule } from './posts-media/posts-media.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QuizzesRankingModule } from './quizzes-ranking/quizzes-ranking.module';
 import { RecitativesModule } from './recitatives/recitatives.module';
+import { SheetDesignsModule } from './sheet-designs/sheet-designs.module';
 import { VideosModule } from './videos/videos.module';
 
 @Module({
@@ -53,6 +54,7 @@ import { VideosModule } from './videos/videos.module';
     PostsMediaModule,
     QuizzesRankingModule,
     RecitativesModule,
+    SheetDesignsModule,
     VideosModule,
   ],
   controllers: [HealthController],

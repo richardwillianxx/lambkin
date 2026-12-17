@@ -145,6 +145,8 @@ UPDATE posts SET pinned_by_user_id = NULL WHERE FIND_IN_SET(pinned_by_user_id, @
 UPDATE invite_requests SET decided_by_user_id = NULL WHERE FIND_IN_SET(decided_by_user_id, @old);
 DELETE FROM videos WHERE FIND_IN_SET(created_by_user_id, @old);
 DELETE FROM video_categories WHERE FIND_IN_SET(created_by_user_id, @old);
+DELETE FROM sheet_designs WHERE FIND_IN_SET(created_by_user_id, @old);
+DELETE FROM recitatives WHERE FIND_IN_SET(created_by_user_id, @old);
 DELETE FROM user_tokens WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM user_sessions WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM audit_logs WHERE FIND_IN_SET(user_id, @old);

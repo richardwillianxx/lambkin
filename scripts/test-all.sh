@@ -105,6 +105,10 @@ run_test \
   "FICHA DE RECITATIVO"
 
 run_test \
+  "test-sheet-designs.sh" \
+  "DESIGNS DE FICHA"
+
+run_test \
   "test-sessions.sh" \
   "SESSÕES"
 
