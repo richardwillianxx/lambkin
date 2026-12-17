@@ -20,7 +20,7 @@ import {
 import { SAMPLE_RECITATIVE } from "@/features/recitatives/print/sample-recitative";
 import { ColorField } from "@/features/sheet-designs/components/color-field";
 import { SheetPreview } from "@/features/sheet-designs/components/sheet-preview";
-import { prepareBackgroundImage } from "@/features/sheet-designs/resize-image";
+import { prepareImageUpload } from "@/lib/images/prepare-image";
 import { cn } from "@/lib/utils";
 
 const clamp = (value: number, min: number, max: number) =>
@@ -120,7 +120,7 @@ export function BackgroundEditor({
     if (!file) return;
     setPreparing(true);
     try {
-      onImageChange(await prepareBackgroundImage(file));
+      onImageChange(await prepareImageUpload(file));
     } catch (error) {
       toast.error((error as Error).message);
     } finally {

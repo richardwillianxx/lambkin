@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { detectImageMime, MAX_IMAGE_BYTES } from '../common/image-upload';
 import { AuditService } from '../admin-audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { todayInAppZone, zonedToUtc } from '../common/app-time';
@@ -249,7 +250,88 @@ export class EventsService {
     return { ok: true };
   }
 
+  /** Troca a foto do evento (PNG, JPG ou WebP, até 2 MB). */
+  async setCover(
+    user: AuthenticatedUser,
+    id: number,
+    file: { buffer: Buffer; size: number } | undefined,
+  ) {
+    const event = await this.getEvent(id);
+    assertAllowed(
+      Permissions.canManageEvents(user, event.congregation_id),
+      'Usuário sem permissão para alterar este evento.',
+    );
+
+    if (!file || file.size === 0) {
+      throw new BadRequestException('Envie a foto no campo "image".');
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new BadRequestException('A foto pode ter até 2 MB.');
+    }
+    const mime = detectImageMime(file.buffer);
+    if (!mime) {
+      throw new BadRequestException('Use uma foto PNG, JPG ou WebP.');
+    }
+
+    const data = {
+      image: new Uint8Array(file.buffer),
+      mime,
+      updated_at: new Date(),
+    };
+    await this.prisma.event_covers.upsert({
+      where: { event_id: id },
+      create: { event_id: id, ...data },
+      update: data,
+    });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'EVENT_COVER_SET',
+      entityType: 'event',
+      entityId: id,
+      metadata: { mime, bytes: file.size },
+    });
+
+    return this.findOne(user, id);
+  }
+
+  async removeCover(user: AuthenticatedUser, id: number) {
+    const event = await this.getEvent(id);
+    assertAllowed(
+      Permissions.canManageEvents(user, event.congregation_id),
+      'Usuário sem permissão para alterar este evento.',
+    );
+
+    await this.prisma.event_covers.deleteMany({ where: { event_id: id } });
+
+    await this.audit.log({
+      userId: user.sub,
+      action: 'EVENT_COVER_REMOVE',
+      entityType: 'event',
+      entityId: id,
+    });
+
+    return this.findOne(user, id);
+  }
+
+  async getCover(user: AuthenticatedUser, id: number) {
+    const event = await this.getEvent(id);
+    assertAllowed(
+      Permissions.canViewCongregation(user, event.congregation_id),
+      'Este evento é de outra congregação.',
+    );
+
+    const cover = await this.prisma.event_covers.findUnique({
+      where: { event_id: id },
+    });
+    if (!cover) {
+      throw new NotFoundException('Este evento não tem foto.');
+    }
+    return { mime: cover.mime, data: Buffer.from(cover.image) };
+  }
+
   private readonly include = {
+    cover: { select: { updated_at: true } },
     users: {
       select: {
         id: true,
@@ -288,6 +370,8 @@ export class EventsService {
       createdBy:
         event.users.person.preferred_name || event.users.person.full_name,
       canManage: Permissions.canManageEvents(user, event.congregation_id),
+      /** Versão da foto (muda quando troca) ou null se não tem foto. */
+      coverVersion: event.cover ? event.cover.updated_at.toISOString() : null,
     };
   }
 

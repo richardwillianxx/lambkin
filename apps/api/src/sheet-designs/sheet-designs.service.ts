@@ -8,7 +8,7 @@ import { AuditService } from '../admin-audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { assertAllowed, Permissions } from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
-import { detectImageMime, MAX_BACKGROUND_BYTES } from './background-image';
+import { detectImageMime, MAX_IMAGE_BYTES } from '../common/image-upload';
 import {
   DesignConfigError,
   mergeDesignConfig,
@@ -171,7 +171,7 @@ export class SheetDesignsService {
     if (!file || file.size === 0) {
       throw new BadRequestException('Envie a imagem no campo "image".');
     }
-    if (file.size > MAX_BACKGROUND_BYTES) {
+    if (file.size > MAX_IMAGE_BYTES) {
       throw new BadRequestException('A imagem pode ter até 2 MB.');
     }
 

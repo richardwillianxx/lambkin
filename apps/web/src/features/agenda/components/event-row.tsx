@@ -8,14 +8,22 @@ import {
   localTime,
 } from "@/features/agenda/event-labels";
 
-export function EventRow({ event }: { event: EventOccurrence }) {
+/**
+ * Linha de um evento. asButton: só o visual (quem chama põe o clique),
+ * para não aninhar link dentro de botão.
+ */
+export function EventRow({
+  event,
+  asButton = false,
+}: {
+  event: EventOccurrence;
+  asButton?: boolean;
+}) {
   const Icon = categoryIcons[event.category];
-
-  return (
-    <Link
-      to={`/agenda/${event.eventId}`}
-      className="flex items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted/60"
-    >
+  const className =
+    "flex items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted/60";
+  const content = (
+    <>
       <div className="w-14 shrink-0 pt-0.5 tabular-nums">
         <p className="text-sm font-semibold text-primary">
           {localTime(new Date(event.start))}
@@ -47,6 +55,14 @@ export function EventRow({ event }: { event: EventOccurrence }) {
           )}
         </p>
       </div>
+    </>
+  );
+
+  return asButton ? (
+    <div className={className}>{content}</div>
+  ) : (
+    <Link to={`/agenda/${event.eventId}`} className={className}>
+      {content}
     </Link>
   );
 }

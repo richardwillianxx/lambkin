@@ -18,7 +18,11 @@ import { DetailSkeleton, QueryError } from "@/components/shared/query-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useDeleteEvent, useEvent } from "@/features/agenda/api";
+import {
+  useDeleteEvent,
+  useEvent,
+  useEventCoverUrl,
+} from "@/features/agenda/api";
 import {
   categoryIcons,
   capitalizeFirst,
@@ -54,7 +58,8 @@ export function EventDetailsPage() {
           const next = data.nextOccurrences;
 
           return (
-            <Card className="gap-0 border-border/80 py-0 shadow-[var(--shadow-card)]">
+            <Card className="gap-0 overflow-hidden border-border/80 py-0 shadow-[var(--shadow-card)]">
+              <EventCover event={data} />
               <CardContent className="space-y-5 p-5">
                 <div className="flex items-start gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
@@ -185,5 +190,22 @@ export function EventDetailsPage() {
         }
       />
     </PageContainer>
+  );
+}
+
+/** Foto do evento no topo do cartão (quando tem). */
+function EventCover({
+  event,
+}: {
+  event: { eventId: number; coverVersion: string | null; title: string };
+}) {
+  const url = useEventCoverUrl(event);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`Foto: ${event.title}`}
+      className="max-h-72 w-full object-cover"
+    />
   );
 }

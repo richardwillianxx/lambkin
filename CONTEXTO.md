@@ -119,6 +119,7 @@
 - Lembretes no sininho: `EVENT_REMINDER_DAY` (até 24 h antes) e `EVENT_REMINDER_HOUR` (1 h antes), conferidos a cada 5 min. `EVENT_REMINDERS=off` desliga; `POST /admin/events/send-reminders` força a conferência.
 - Decisões do dono: **sem** "vou participar", sem WhatsApp e sem "adicionar ao calendário".
 - Web: item "Agenda" no menu; mês com navegação, eventos agrupados por dia, detalhe com próximas datas, formulário com repetição; card "Próximo na agenda" no Início. Testes: `scripts/test-events.sh` (41) + unitários de ocorrências.
+- **Calendário e foto (17/12/2026):** a lista virou um calendário do mês (domingo primeiro, hoje destacado, eventos coloridos por tipo, até 3 por dia + "+N mais"; no celular, bolinhas). Clicar num evento abre uma janela com foto, horário, local, repetição e descrição; clicar num dia mostra a lista do dia ao lado (ou abaixo) e "Novo evento" já vem com essa data (`/agenda/new?date=AAAA-MM-DD`). Foto opcional por evento: tabela `event_covers` (MEDIUMBLOB, até 2 MB, PNG/JPG/WebP pelos bytes), rotas `PUT|DELETE|GET /events/:id/cover`, `coverVersion` no evento; o navegador reduz a foto antes de enviar (`lib/images/prepare-image.ts`, também usado no fundo das fichas). Validação de imagem comum em `apps/api/src/common/image-upload.ts`. Teste: `scripts/test-event-cover.sh` (19).
 
 ---
 
