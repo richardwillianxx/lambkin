@@ -12,6 +12,8 @@ export const NotificationType = {
   PINNED_NOTICE: 'PINNED_NOTICE',
   /** Hoje é aniversário de alguém da sua congregação. */
   BIRTHDAY: 'BIRTHDAY',
+  /** Lembrete de evento da agenda (até 1 semana antes). */
+  EVENT_REMINDER_WEEK: 'EVENT_REMINDER_WEEK',
   /** Lembrete de evento da agenda (até 24 h antes). */
   EVENT_REMINDER_DAY: 'EVENT_REMINDER_DAY',
   /** Lembrete de evento da agenda (1 hora antes). */

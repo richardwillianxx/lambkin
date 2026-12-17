@@ -318,6 +318,7 @@ export type NotificationType =
   | "REPORT_CREATED"
   | "PINNED_NOTICE"
   | "BIRTHDAY"
+  | "EVENT_REMINDER_WEEK"
   | "EVENT_REMINDER_DAY"
   | "EVENT_REMINDER_HOUR"
   | "POLL_CREATED"

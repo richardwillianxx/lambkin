@@ -150,3 +150,32 @@ export function useEventCoverUrl(
   );
   return event?.coverVersion ? url : null;
 }
+
+/** Meus lembretes da agenda: quando avisar e de quais tipos de evento. */
+export type ReminderPrefs = {
+  week: boolean;
+  day: boolean;
+  hour: boolean;
+  categories: EventCategory[];
+};
+
+const reminderPrefsKey = ["me", "event-reminders"] as const;
+
+export function useReminderPrefs() {
+  return useQuery({
+    queryKey: reminderPrefsKey,
+    queryFn: () => api<ReminderPrefs>("/me/event-reminders"),
+  });
+}
+
+export function useSaveReminderPrefs() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (prefs: ReminderPrefs) =>
+      api<ReminderPrefs>("/me/event-reminders", {
+        method: "PUT",
+        body: prefs,
+      }),
+    onSuccess: (saved) => queryClient.setQueryData(reminderPrefsKey, saved),
+  });
+}
