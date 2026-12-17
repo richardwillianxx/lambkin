@@ -52,6 +52,14 @@ export const Permissions = {
     return Permissions.canPostForCongregation(user, congregationId);
   },
 
+  /**
+   * Vídeos recomendados (e suas categorias): Admin, ou Ministério/Auxiliar
+   * da própria congregação.
+   */
+  canManageVideos(user: AuthenticatedUser, congregationId: number) {
+    return Permissions.canPostForCongregation(user, congregationId);
+  },
+
   /** Autor/criador ou Admin. */
   canManageOwned(user: AuthenticatedUser, ownerUserId: number) {
     return user.isSystemAdmin || user.sub === ownerUserId;

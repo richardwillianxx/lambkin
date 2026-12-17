@@ -63,4 +63,22 @@ describe('Permissions', () => {
       Permissions.canViewCongregation(user({ congregationId: 5 }), 6),
     ).toBe(false);
   });
+
+  it('vídeos: Admin, ou Ministério/Auxiliar da própria congregação', () => {
+    expect(Permissions.canManageVideos(user({ isSystemAdmin: true }), 9)).toBe(
+      true,
+    );
+    expect(Permissions.canManageVideos(user({ role: 'MINISTRY' }), 5)).toBe(
+      true,
+    );
+    expect(Permissions.canManageVideos(user({ role: 'ASSISTANT' }), 5)).toBe(
+      true,
+    );
+    expect(Permissions.canManageVideos(user({ role: 'ASSISTANT' }), 6)).toBe(
+      false,
+    );
+    expect(Permissions.canManageVideos(user({ role: 'GUARDIAN' }), 5)).toBe(
+      false,
+    );
+  });
 });

@@ -93,6 +93,10 @@ run_test \
   "ENQUETES"
 
 run_test \
+  "test-videos.sh" \
+  "VÍDEOS"
+
+run_test \
   "test-liked.sh" \
   "MINHAS CURTIDAS"
 
