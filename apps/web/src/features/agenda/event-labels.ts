@@ -28,6 +28,28 @@ export const categoryIcons: Record<EventCategory, LucideIcon> = {
   OTHER: CalendarDays,
 };
 
+/** Cor de cada tipo no calendário (fundo suave + texto). */
+export const categoryColors: Record<EventCategory, string> = {
+  WORSHIP: "bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-100",
+  REHEARSAL:
+    "bg-violet-100 text-violet-900 dark:bg-violet-500/20 dark:text-violet-100",
+  MEETING:
+    "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-100",
+  YOUTH: "bg-teal-100 text-teal-900 dark:bg-teal-500/20 dark:text-teal-100",
+  CHILDREN: "bg-pink-100 text-pink-900 dark:bg-pink-500/20 dark:text-pink-100",
+  OTHER: "bg-slate-100 text-slate-800 dark:bg-slate-500/20 dark:text-slate-100",
+};
+
+/** Bolinha de cada tipo (no celular, no lugar do nome). */
+export const categoryDots: Record<EventCategory, string> = {
+  WORSHIP: "bg-blue-500",
+  REHEARSAL: "bg-violet-500",
+  MEETING: "bg-amber-500",
+  YOUTH: "bg-teal-500",
+  CHILDREN: "bg-pink-500",
+  OTHER: "bg-slate-400",
+};
+
 export const recurrenceLabels: Record<EventRecurrence, string> = {
   NONE: "Não se repete",
   WEEKLY: "Toda semana",

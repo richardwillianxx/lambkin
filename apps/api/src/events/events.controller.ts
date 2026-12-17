@@ -3,13 +3,21 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { MAX_IMAGE_BYTES } from '../common/image-upload';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -58,6 +66,42 @@ export class EventsController {
     @Body() dto: UpdateEventDto,
   ) {
     return this.events.update(user, id, dto);
+  }
+
+  /** Foto do evento: multipart/form-data, campo "image" (até 2 MB). */
+  @Put('events/:id/cover')
+  @UseInterceptors(
+    FileInterceptor('image', {
+      limits: { fileSize: MAX_IMAGE_BYTES + 1, files: 1, fields: 0 },
+    }),
+  )
+  setCover(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
+  ) {
+    return this.events.setCover(user, id, file);
+  }
+
+  @Delete('events/:id/cover')
+  removeCover(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.events.removeCover(user, id);
+  }
+
+  @Get('events/:id/cover')
+  @Header('Cache-Control', 'private, max-age=300')
+  async cover(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Res() response: Response,
+  ) {
+    const image = await this.events.getCover(user, id);
+    response.setHeader('Content-Type', image.mime);
+    response.setHeader('Content-Length', String(image.data.length));
+    response.end(image.data);
   }
 
   @Delete('events/:id')

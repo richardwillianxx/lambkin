@@ -1,8 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
-import { useEffect } from "react";
+import { ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import {
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -15,7 +20,14 @@ import { DetailSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useEvent, useSaveEvent } from "@/features/agenda/api";
+import {
+  useEvent,
+  useEventCoverUrl,
+  useRemoveEventCover,
+  useSaveEvent,
+  useSetEventCover,
+} from "@/features/agenda/api";
+import { prepareImageUpload } from "@/lib/images/prepare-image";
 import {
   categoryLabels,
   localDateOnly,
@@ -73,7 +85,26 @@ function EventForm({ eventId }: { eventId?: number }) {
   const admin = isAdmin(user);
   const navigate = useNavigate();
   const save = useSaveEvent();
+  const setCover = useSetEventCover();
+  const removeCover = useRemoveEventCover();
   const event = useEvent(eventId ?? Number.NaN);
+  const savedCover = useEventCoverUrl(event.data);
+  const [params] = useSearchParams();
+  const presetDate = params.get("date");
+  const [pendingCover, setPendingCover] = useState<Blob | null>(null);
+  const [dropCover, setDropCover] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const pendingUrl = useMemo(
+    () => (pendingCover ? URL.createObjectURL(pendingCover) : null),
+    [pendingCover],
+  );
+  useEffect(
+    () => () => {
+      if (pendingUrl) URL.revokeObjectURL(pendingUrl);
+    },
+    [pendingUrl],
+  );
+  const coverPreview = pendingUrl ?? (dropCover ? null : savedCover);
   const congregations = useCongregations({ enabled: admin && !eventId });
 
   const {
@@ -87,7 +118,10 @@ function EventForm({ eventId }: { eventId?: number }) {
     defaultValues: {
       title: "",
       category: "WORSHIP",
-      date: localDateOnly(new Date()),
+      date:
+        presetDate && /^\d{4}-\d{2}-\d{2}$/.test(presetDate)
+          ? presetDate
+          : localDateOnly(new Date()),
       startTime: "19:30",
       endTime: "",
       location: "",
@@ -149,7 +183,19 @@ function EventForm({ eventId }: { eventId?: number }) {
     save.mutate(
       { id: eventId, ...payload },
       {
-        onSuccess: (saved) => {
+        onSuccess: async (saved) => {
+          try {
+            if (pendingCover) {
+              await setCover.mutateAsync({
+                id: saved.eventId,
+                image: pendingCover,
+              });
+            } else if (dropCover && saved.coverVersion) {
+              await removeCover.mutateAsync(saved.eventId);
+            }
+          } catch {
+            // O erro da foto já aparece no aviso padrão; o evento foi salvo.
+          }
           toast.success(
             eventId ? "Evento atualizado." : "Evento adicionado à agenda.",
           );
@@ -274,6 +320,65 @@ function EventForm({ eventId }: { eventId?: number }) {
         </div>
       </FormSection>
 
+      <FormSection
+        title="Foto"
+        description="Opcional. Aparece ao abrir o evento na agenda."
+      >
+        <div className="space-y-3">
+          {coverPreview && (
+            <img
+              src={coverPreview}
+              alt="Foto do evento"
+              className="h-44 w-full rounded-xl object-cover"
+            />
+          )}
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex">
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label="Escolher foto do evento"
+                onChange={async (changeEvent) => {
+                  const file = changeEvent.target.files?.[0];
+                  changeEvent.target.value = "";
+                  if (!file) return;
+                  setPreparing(true);
+                  try {
+                    setPendingCover(await prepareImageUpload(file, 1600));
+                    setDropCover(false);
+                  } catch (error) {
+                    toast.error((error as Error).message);
+                  } finally {
+                    setPreparing(false);
+                  }
+                }}
+              />
+              <Button asChild variant="outline" disabled={preparing}>
+                <span className="cursor-pointer">
+                  <ImagePlus className="size-4" />
+                  {coverPreview ? "Trocar foto" : "Escolher foto"}
+                </span>
+              </Button>
+            </label>
+            {coverPreview && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => {
+                  setPendingCover(null);
+                  setDropCover(true);
+                }}
+              >
+                <Trash2 className="size-4" />
+                Tirar foto
+              </Button>
+            )}
+          </div>
+        </div>
+      </FormSection>
+
       <FormSection title="Detalhes">
         <FormField
           label="Descrição"
@@ -294,8 +399,13 @@ function EventForm({ eventId }: { eventId?: number }) {
         <Button type="button" variant="outline" onClick={() => navigate(-1)}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <LoaderCircle className="size-4 animate-spin" />}
+        <Button
+          type="submit"
+          disabled={save.isPending || setCover.isPending || preparing}
+        >
+          {(save.isPending || setCover.isPending) && (
+            <LoaderCircle className="size-4 animate-spin" />
+          )}
           Salvar
         </Button>
       </div>

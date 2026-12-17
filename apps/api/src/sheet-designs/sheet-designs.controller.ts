@@ -19,7 +19,7 @@ import type { Response } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { MAX_BACKGROUND_BYTES } from './background-image';
+import { MAX_IMAGE_BYTES } from '../common/image-upload';
 import {
   CreateSheetDesignDto,
   UpdateSheetDesignDto,
@@ -75,7 +75,7 @@ export class SheetDesignsController {
   @Put(':id/background')
   @UseInterceptors(
     FileInterceptor('image', {
-      limits: { fileSize: MAX_BACKGROUND_BYTES + 1, files: 1, fields: 0 },
+      limits: { fileSize: MAX_IMAGE_BYTES + 1, files: 1, fields: 0 },
     }),
   )
   setBackground(

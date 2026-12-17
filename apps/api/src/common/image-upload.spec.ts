@@ -1,4 +1,4 @@
-import { detectImageMime } from './background-image';
+import { detectImageMime } from './image-upload';
 
 describe('detectImageMime', () => {
   it('reconhece PNG, JPEG e WebP pela assinatura', () => {

@@ -1,18 +1,22 @@
-/** Largura máxima: ficha de 210 mm a ~240 dpi, boa para impressão. */
+/** Largura máxima padrão: boa para impressão e leve para enviar. */
 const MAX_WIDTH = 2000;
 const MAX_BYTES = 2 * 1024 * 1024;
 
 /**
  * Reduz a imagem escolhida no navegador e converte para JPG (fundo branco
  * onde for transparente). Assim o envio fica pequeno e dentro do limite.
+ * Usado no fundo das fichas e na foto dos eventos.
  */
-export async function prepareBackgroundImage(file: File): Promise<Blob> {
+export async function prepareImageUpload(
+  file: File,
+  maxWidth = MAX_WIDTH,
+): Promise<Blob> {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
     throw new Error("Use uma imagem PNG, JPG ou WebP.");
   }
 
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_WIDTH / bitmap.width);
+  const scale = Math.min(1, maxWidth / bitmap.width);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);

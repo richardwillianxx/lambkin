@@ -1,13 +1,16 @@
-/** Maior imagem de fundo aceita (o navegador já reduz antes de enviar). */
-export const MAX_BACKGROUND_BYTES = 2 * 1024 * 1024;
+/**
+ * Imagens enviadas pela tela (fundo de ficha, foto de evento).
+ * O navegador já reduz antes de enviar; aqui fica o limite e a checagem.
+ */
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
-export type BackgroundMime = 'image/png' | 'image/jpeg' | 'image/webp';
+export type ImageMime = 'image/png' | 'image/jpeg' | 'image/webp';
 
 /**
  * Descobre o tipo pela assinatura do arquivo (não confia na extensão nem no
  * Content-Type enviado). Só PNG, JPEG e WebP.
  */
-export function detectImageMime(buffer: Buffer): BackgroundMime | null {
+export function detectImageMime(buffer: Buffer): ImageMime | null {
   if (
     buffer.length >= 8 &&
     buffer

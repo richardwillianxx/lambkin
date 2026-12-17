@@ -101,6 +101,10 @@ run_test \
   "VÍDEOS"
 
 run_test \
+  "test-event-cover.sh" \
+  "FOTO DO EVENTO"
+
+run_test \
   "test-quiz-cancel.sh" \
   "CANCELAR QUIZ"
 
