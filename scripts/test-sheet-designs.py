@@ -259,8 +259,12 @@ expect(status, 404, "8. Outra congregação nem enxerga o design", body)
 status, body = request("PATCH", f"/sheet-designs/{natal['id']}", MIN, {"name": "Y"})
 expect(status, 403, "9. Ministério não edita", body)
 
-status, body = upload(f"/sheet-designs/{natal['id']}/background", AUX, "f.png", PNG, "image/png")
-expect(status, 400, "10. Design configurável não recebe imagem", body)
+status, body = request("PATCH", f"/sheet-designs/{natal['id']}", AUX, {"config": {"photoPosition": "header-both", "photoShape": "circle"}})
+status2, body2 = upload(f"/sheet-designs/{natal['id']}/background", AUX, "f.png", PNG, "image/png")
+check(status == 200 and body["config"]["photoPosition"] == "header-both" and status2 in (200, 201) and body2["hasBackground"] is True,
+      "10. Design configurável recebe foto e escolhe o lugar dela", [body, body2])
+status, body = request("PATCH", f"/sheet-designs/{natal['id']}", AUX, {"config": {"photoPosition": "teto"}})
+expect(status, 400, "10b. Lugar de foto inválido é recusado", body)
 
 # --- Fundo ----------------------------------------------------------------
 status, fundo = request("POST", "/sheet-designs", AUX, {

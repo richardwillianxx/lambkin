@@ -13,6 +13,7 @@ import {
   DesignConfigError,
   mergeDesignConfig,
   normalizeDesignConfig,
+  readStoredConfig,
 } from './design-config';
 import {
   CreateSheetDesignDto,
@@ -155,19 +156,17 @@ export class SheetDesignsService {
     return { ok: true };
   }
 
-  /** Troca a imagem de fundo (só designs do tipo BACKGROUND). */
+  /**
+   * Troca a imagem do design: fundo inteiro (BACKGROUND) ou a foto que vai
+   * no lugar escolhido (CONFIGURABLE, config.photoPosition).
+   */
   async setBackground(
     user: AuthenticatedUser,
     id: number,
     file: { buffer: Buffer; size: number } | undefined,
   ) {
-    const design = await this.getManageable(user, id);
+    await this.getManageable(user, id);
 
-    if (design.kind !== 'BACKGROUND') {
-      throw new BadRequestException(
-        'Só o design com imagem de fundo recebe imagem.',
-      );
-    }
     if (!file || file.size === 0) {
       throw new BadRequestException('Envie a imagem no campo "image".');
     }
@@ -259,7 +258,7 @@ export class SheetDesignsService {
       id: design.id,
       name: design.name,
       kind: design.kind,
-      config: design.config,
+      config: readStoredConfig(design.kind, design.config),
       congregationId: design.congregation_id,
       congregationName: design.congregations?.name ?? null,
       allCongregations: design.congregation_id === null,

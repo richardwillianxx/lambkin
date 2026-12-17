@@ -43,7 +43,7 @@ export function SheetDesignsPage() {
           to="/recitatives/designs/new?kind=CONFIGURABLE"
           icon={Palette}
           title="Montar um design"
-          description="Escolha cores, letra, borda, cabeçalho e enfeite. Sempre imprime certinho."
+          description="Parte da ficha de papel: escolha cores, letra, borda, enfeite e coloque uma foto onde quiser."
         />
         <NewDesignCard
           to="/recitatives/designs/new?kind=BACKGROUND"
@@ -61,13 +61,13 @@ export function SheetDesignsPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           <article className="space-y-3 rounded-2xl border bg-surface p-4">
             <SheetPreview>
-              <ClassicSheet item={SAMPLE_RECITATIVE} decoration="lamb" />
+              <ClassicSheet item={SAMPLE_RECITATIVE} />
             </SheetPreview>
             <div>
               <h3 className="font-semibold">Clássica</h3>
               <p className="text-sm text-muted-foreground">
-                Modelo de papel da Congregação Cristã no Brasil. Sempre
-                disponível.
+                Igual à ficha de papel da Congregação Cristã no Brasil (10 por
+                folha A4). Sempre disponível.
               </p>
             </div>
           </article>
@@ -124,7 +124,6 @@ function DesignCard({ design }: { design: SheetDesign }) {
           item={SAMPLE_RECITATIVE}
           design={design}
           index={0}
-          classicDecoration="lamb"
           imageUrl={imageUrl}
         />
       </SheetPreview>
@@ -132,7 +131,11 @@ function DesignCard({ design }: { design: SheetDesign }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold">{design.name}</h3>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            {design.kind === "BACKGROUND" ? "Imagem de fundo" : "Montado"}
+            {design.kind === "BACKGROUND"
+              ? "Imagem de fundo"
+              : design.config.photoPosition !== "none"
+                ? "Montado, com foto"
+                : "Montado"}
             {" · "}
             {design.allCongregations ? (
               <>

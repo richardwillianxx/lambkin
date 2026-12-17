@@ -9,6 +9,15 @@ export type BorderStyle = "none" | "solid" | "double" | "dashed" | "rounded";
 export type DecorationChoice =
   "none" | "rotate" | "lamb" | "butterfly" | "bee" | "flower";
 export type TextAlign = "left" | "center";
+export type PhotoPosition =
+  | "none"
+  | "left"
+  | "right"
+  | "header-left"
+  | "header-right"
+  | "header-both"
+  | "watermark";
+export type PhotoShape = "square" | "rounded" | "circle";
 
 export const SHEET_FIELDS = [
   "name",
@@ -36,6 +45,8 @@ export type ConfigurableConfig = {
   borderColor: string;
   decoration: DecorationChoice;
   decorationPosition: "left" | "right";
+  photoPosition: PhotoPosition;
+  photoShape: PhotoShape;
 };
 
 export type FieldPlacement = {
@@ -59,16 +70,18 @@ export type BackgroundConfig = {
 
 export const DEFAULT_CONFIGURABLE: ConfigurableConfig = {
   headerText: "Congregação Cristã no Brasil",
-  headerAlign: "left",
+  headerAlign: "center",
   fontFamily: "sans",
-  textColor: "#171717",
-  accentColor: "#171717",
-  lineColor: "#737373",
+  textColor: "#000000",
+  accentColor: "#000000",
+  lineColor: "#000000",
   backgroundColor: "#ffffff",
   border: "none",
   borderColor: "#737373",
-  decoration: "rotate",
+  decoration: "none",
   decorationPosition: "right",
+  photoPosition: "none",
+  photoShape: "rounded",
 };
 
 const place = (
@@ -76,28 +89,28 @@ const place = (
   y: number,
   width: number,
   align: TextAlign = "left",
-): FieldPlacement => ({ x, y, width, fontSize: 13, align, visible: true });
+): FieldPlacement => ({ x, y, width, fontSize: 9.5, align, visible: true });
 
 export const DEFAULT_BACKGROUND: BackgroundConfig = {
   fontFamily: "sans",
   textColor: "#171717",
   fields: {
-    name: place(17, 30, 55),
-    book: place(17, 41, 55),
-    chapter: place(21, 52, 9, "center"),
-    verseStart: place(41, 52, 9, "center"),
-    verseEnd: place(55, 52, 9, "center"),
-    after: place(14, 63, 58),
-    day: place(42, 74, 6, "center"),
-    month: place(50, 74, 6, "center"),
-    year: place(58, 74, 9, "center"),
-    assistant: place(19, 85, 53),
+    name: place(15.2, 30.8, 80),
+    book: place(15.2, 43, 80),
+    chapter: place(21.6, 55.5, 12.4, "center"),
+    verseStart: place(48.2, 55.5, 11.4, "center"),
+    verseEnd: place(66, 55.5, 11.4, "center"),
+    after: place(14.5, 67.8, 80.7),
+    day: place(43, 80.2, 7.6, "center"),
+    month: place(51.5, 80.2, 7.6, "center"),
+    year: place(60.1, 80.2, 11.4, "center"),
+    assistant: place(20.2, 92.6, 75.1),
   },
 };
 
 /** Pilhas de fontes do sistema (imprimem sem baixar nada). */
 export const FONT_STACKS: Record<FontFamily, string> = {
-  sans: 'ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif',
+  sans: 'Arial, "Liberation Sans", Helvetica, sans-serif',
   serif: 'Georgia, "Times New Roman", Times, serif',
   rounded:
     'ui-rounded, "Arial Rounded MT Bold", "Varela Round", "Nunito", system-ui, sans-serif',
@@ -106,7 +119,7 @@ export const FONT_STACKS: Record<FontFamily, string> = {
 };
 
 export const fontLabels: Record<FontFamily, string> = {
-  sans: "Simples",
+  sans: "Simples (Arial, como no papel)",
   serif: "Clássica (com serifa)",
   rounded: "Arredondada",
   handwriting: "Escrita à mão",
@@ -127,6 +140,22 @@ export const decorationChoiceLabels: Record<DecorationChoice, string> = {
   bee: "Abelhinha",
   flower: "Florzinha",
   none: "Sem enfeite",
+};
+
+export const photoPositionLabels: Record<PhotoPosition, string> = {
+  none: "Sem foto",
+  "header-left": "Ao lado do cabeçalho (esquerda)",
+  "header-right": "Ao lado do cabeçalho (direita)",
+  "header-both": "Dos dois lados do cabeçalho",
+  left: "Coluna à esquerda",
+  right: "Coluna à direita",
+  watermark: "Marca d'água (clarinha, atrás do texto)",
+};
+
+export const photoShapeLabels: Record<PhotoShape, string> = {
+  rounded: "Cantos arredondados",
+  square: "Quadrada",
+  circle: "Redonda",
 };
 
 export const fieldLabels: Record<SheetField, string> = {

@@ -184,6 +184,11 @@ function DesignForm({
             setConfigurable(next);
             setError(null);
           }}
+          photoUrl={pendingUrl ?? savedImageUrl}
+          onPhotoChange={(image) => {
+            setPendingImage(image);
+            setError(null);
+          }}
         />
       ) : (
         <BackgroundEditor

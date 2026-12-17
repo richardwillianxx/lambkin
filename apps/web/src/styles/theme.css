@@ -150,8 +150,10 @@
   --sidebar-border: #dce5f1;
   --sidebar-ring: #638ecb;
 
-  --shadow-card-value: 0 1px 2px rgb(38 63 99 / 4%), 0 8px 24px rgb(38 63 99 / 5%);
-  --shadow-card-hover-value: 0 2px 4px rgb(38 63 99 / 5%), 0 12px 32px rgb(38 63 99 / 8%);
+  --shadow-card-value:
+    0 1px 2px rgb(38 63 99 / 4%), 0 8px 24px rgb(38 63 99 / 5%);
+  --shadow-card-hover-value:
+    0 2px 4px rgb(38 63 99 / 5%), 0 12px 32px rgb(38 63 99 / 8%);
 }
 
 /* ------------------------------------------------------------------ */
@@ -216,7 +218,8 @@
   --sidebar-ring: #8aaee0;
 
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 30%);
-  --shadow-card-hover-value: 0 2px 4px rgb(0 0 0 / 35%), 0 12px 32px rgb(0 0 0 / 30%);
+  --shadow-card-hover-value:
+    0 2px 4px rgb(0 0 0 / 35%), 0 12px 32px rgb(0 0 0 / 30%);
 }
 
 /* ------------------------------------------------------------------ */

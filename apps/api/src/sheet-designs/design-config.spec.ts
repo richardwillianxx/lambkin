@@ -4,6 +4,7 @@ import {
   DesignConfigError,
   mergeDesignConfig,
   normalizeDesignConfig,
+  readStoredConfig,
   type BackgroundConfig,
   type ConfigurableConfig,
 } from './design-config';
@@ -122,5 +123,23 @@ describe('mergeDesignConfig', () => {
     expect(() =>
       mergeDesignConfig('BACKGROUND', DEFAULT_BACKGROUND, { fields: 'x' }),
     ).toThrow(DesignConfigError);
+  });
+});
+
+describe('readStoredConfig', () => {
+  it('completa design salvo antes da opção de foto', () => {
+    const config = readStoredConfig('CONFIGURABLE', {
+      headerText: 'Antigo',
+      border: 'solid',
+    }) as ConfigurableConfig;
+    expect(config.headerText).toBe('Antigo');
+    expect(config.photoPosition).toBe('none');
+  });
+
+  it('valor salvo inválido volta ao padrão sem lançar', () => {
+    const config = readStoredConfig('CONFIGURABLE', {
+      border: 'zigzag',
+    }) as ConfigurableConfig;
+    expect(config.border).toBe('none');
   });
 });

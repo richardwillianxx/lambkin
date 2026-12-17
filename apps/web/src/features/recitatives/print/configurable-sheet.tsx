@@ -3,155 +3,154 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Recitative } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
+import { CardBody } from "./card-body";
 import type { DecorationId } from "./decoration-labels";
 import { Decoration } from "./decorations";
-import { FONT_STACKS, type ConfigurableConfig } from "./design-config";
+import {
+  FONT_STACKS,
+  type ConfigurableConfig,
+  type PhotoShape,
+} from "./design-config";
 import { sheetValues } from "./sheet-values";
-
-function Line({
-  label,
-  children,
-  className = "flex-1",
-  labelColor,
-  lineColor,
-}: {
-  label: string;
-  children?: ReactNode;
-  className?: string;
-  labelColor: string;
-  lineColor: string;
-}) {
-  return (
-    <div className="flex items-end gap-1.5">
-      <span
-        className="shrink-0 font-semibold tracking-tight uppercase"
-        style={{ color: labelColor }}
-      >
-        {label}:
-      </span>
-      <span
-        className={`${className} min-h-[1.4em] border-b px-1 leading-tight`}
-        style={{ borderColor: lineColor }}
-      >
-        {children}
-      </span>
-    </div>
-  );
-}
 
 const borderStyles: Record<ConfigurableConfig["border"], CSSProperties> = {
   none: {},
-  solid: { borderWidth: "0.6mm", borderStyle: "solid" },
-  double: { borderWidth: "1.4mm", borderStyle: "double" },
-  dashed: { borderWidth: "0.6mm", borderStyle: "dashed" },
-  rounded: { borderWidth: "0.6mm", borderStyle: "solid", borderRadius: "6mm" },
+  solid: { borderWidth: "0.4mm", borderStyle: "solid" },
+  double: { borderWidth: "1mm", borderStyle: "double" },
+  dashed: { borderWidth: "0.4mm", borderStyle: "dashed" },
+  rounded: { borderWidth: "0.4mm", borderStyle: "solid", borderRadius: "3mm" },
 };
 
+const shapeClass: Record<PhotoShape, string> = {
+  square: "",
+  rounded: "rounded-[1.5mm]",
+  circle: "rounded-full",
+};
+
+function Photo({
+  url,
+  shape,
+  className,
+}: {
+  url: string | null;
+  shape: PhotoShape;
+  className: string;
+}) {
+  return url ? (
+    <img
+      src={url}
+      alt=""
+      className={cn("object-cover", shapeClass[shape], className)}
+      onError={(event) => {
+        event.currentTarget.style.visibility = "hidden";
+      }}
+    />
+  ) : (
+    // Sem foto ainda: um lugar marcado, para ver onde ela vai.
+    <span
+      className={cn(
+        "block border-[0.3mm] border-dashed border-neutral-300 bg-neutral-50",
+        shapeClass[shape],
+        className,
+      )}
+    />
+  );
+}
+
 /**
- * Ficha com o mesmo conteúdo da clássica, mas com cores, fonte, borda,
- * cabeçalho e enfeite escolhidos na tela "Designs de ficha".
+ * Ficha personalizada: a mesma ficha de papel (mesmas linhas e tamanho),
+ * com cores, letra, borda, enfeite e uma foto no lugar escolhido.
  * `decoration` já vem resolvido (o "variar" é decidido por quem imprime).
  */
 export function ConfigurableSheet({
   item,
   config,
   decoration,
+  photoUrl,
 }: {
   item: Recitative;
   config: ConfigurableConfig;
   decoration: DecorationId | null;
+  photoUrl: string | null;
 }) {
-  const values = sheetValues(item);
-  const line = { labelColor: config.accentColor, lineColor: config.lineColor };
-  const decorationLeft = config.decorationPosition === "left";
+  const photo = config.photoPosition;
+  const photoProps = { url: photoUrl, shape: config.photoShape };
+  const headerPhoto = (
+    <Photo {...photoProps} className="size-[7.5mm] shrink-0" />
+  );
+
+  // Colunas laterais: foto (esquerda/direita) e/ou enfeite.
+  const side = (where: "left" | "right") => {
+    const parts: ReactNode[] = [];
+    if (photo === where) {
+      parts.push(
+        <Photo key="photo" {...photoProps} className="min-h-0 w-full flex-1" />,
+      );
+    }
+    if (decoration && config.decorationPosition === where) {
+      parts.push(
+        <Decoration
+          key="decoration"
+          id={decoration}
+          className="size-[12mm] shrink-0 self-center"
+        />,
+      );
+    }
+    if (!parts.length) return null;
+    return (
+      <div
+        className={cn(
+          "flex h-full flex-col justify-end gap-[1.5mm]",
+          photo === where ? "w-[22mm]" : "w-[12mm]",
+        )}
+      >
+        {parts}
+      </div>
+    );
+  };
 
   return (
     <div
-      className="relative h-full p-[3mm]"
+      className="relative h-full overflow-hidden p-[1.6mm]"
       style={{ backgroundColor: config.backgroundColor }}
     >
+      {photo === "watermark" && (
+        <Photo
+          {...photoProps}
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[44mm] w-[60mm] -translate-x-1/2 -translate-y-1/2 opacity-[0.16]"
+        />
+      )}
       <div
-        className={cn(
-          "relative flex h-full flex-col justify-center gap-[5mm] py-[4mm] text-[13pt]",
-          decorationLeft ? "pr-[8mm] pl-[40mm]" : "pr-[40mm] pl-[8mm]",
-        )}
+        className="relative h-full px-[3.4mm] py-[2.4mm]"
         style={{
-          fontFamily: FONT_STACKS[config.fontFamily],
-          color: config.textColor,
           borderColor: config.borderColor,
           ...borderStyles[config.border],
         }}
       >
-        {config.headerText && (
-          <p
-            className={cn(
-              "text-[15pt] font-bold tracking-tight uppercase",
-              config.headerAlign === "center" && "text-center",
-            )}
-            style={{ color: config.accentColor }}
-          >
-            {config.headerText}
-          </p>
-        )}
-
-        <div className="space-y-[3.6mm]">
-          <Line label="Nome" {...line}>
-            {values.name}
-          </Line>
-          <Line label="Livro" {...line}>
-            {values.book}
-          </Line>
-          <div className="flex items-end gap-3">
-            <Line label="Capítulo" className="w-[18mm]" {...line}>
-              {values.chapter}
-            </Line>
-            <Line label="Versos" className="w-[18mm]" {...line}>
-              {values.verseStart}
-            </Line>
-            <Line label="Ao" className="w-[18mm]" {...line}>
-              {values.verseEnd}
-            </Line>
-          </div>
-          <Line label="Após" {...line}>
-            {values.after}
-          </Line>
-          <div className="flex items-end gap-1.5">
-            <span
-              className="shrink-0 font-semibold tracking-tight uppercase"
-              style={{ color: config.accentColor }}
-            >
-              Recitativo para o dia:
-            </span>
-            {[
-              [values.day, "w-[12mm]"],
-              [values.month, "w-[12mm]"],
-              [values.year, "w-[18mm]"],
-            ].map(([value, width], index) => (
-              <span key={index} className="flex items-end gap-1.5">
-                {index > 0 && "/"}
-                <span
-                  className={cn(width, "border-b text-center")}
-                  style={{ borderColor: config.lineColor }}
-                >
-                  {value}
-                </span>
-              </span>
-            ))}
-          </div>
-          <Line label="Auxiliar" {...line}>
-            {values.assistant}
-          </Line>
-        </div>
-
-        {decoration && (
-          <Decoration
-            id={decoration}
-            className={cn(
-              "absolute bottom-[5mm] size-[30mm]",
-              decorationLeft ? "left-[5mm]" : "right-[5mm]",
-            )}
-          />
-        )}
+        <CardBody
+          values={sheetValues(item)}
+          look={{
+            fontFamily: FONT_STACKS[config.fontFamily],
+            textColor: config.textColor,
+            labelColor: config.accentColor,
+            lineColor: config.lineColor,
+            headerText: config.headerText,
+            headerAlign: config.headerAlign,
+          }}
+          headerStart={
+            photo === "header-left" || photo === "header-both"
+              ? headerPhoto
+              : undefined
+          }
+          headerEnd={
+            photo === "header-right" || photo === "header-both"
+              ? headerPhoto
+              : undefined
+          }
+          compactHeader={photo.startsWith("header-")}
+          rowsStart={side("left")}
+          rowsEnd={side("right")}
+        />
       </div>
     </div>
   );

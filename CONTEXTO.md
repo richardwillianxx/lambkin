@@ -48,6 +48,7 @@
 - A configuração é validada em `sheet-designs/design-config.ts` (com testes); o web espelha em `features/recitatives/print/design-config.ts`. Prévia no tamanho real (210 × 99 mm) reduzida para caber na tela.
 - API: `GET|POST /sheet-designs`, `GET|PATCH|DELETE /sheet-designs/:id`, `PUT /sheet-designs/:id/background` (multipart, campo `image`), `GET /sheet-designs/:id/background`. Na auditoria (`SHEET_DESIGN_*`).
 - Web: "Designs de ficha" na tela de Recitativos (Auxiliar/Admin); impressão lista a Clássica + os designs cadastrados.
+- **Ficha igual ao papel (17/12/2026):** toda ficha tem 105 × 59,4 mm (A4 em 2 colunas × 5 linhas, `print/card-size.ts`). A Clássica reproduz o papel da CCB: cabeçalho centralizado em negrito, Arial, rótulos em maiúsculas e linhas pretas (NOME, LIVRO, CAPÍTULO/VERSOS/AO, APÓS, RECITATIVO PARA O DIA __/__/____, AUXILIAR), sem enfeite. Estrutura comum em `print/card-body.tsx` (grade de 7 faixas iguais). Impressão: "10 por folha (igual ao papel)" ou "2 por folha (ampliadas)", com linhas finas de recorte. Designs montados partem dessa ficha e ganham `photoPosition` (ao lado do cabeçalho de um ou dos dois lados, coluna à esquerda/direita, marca d'água) e `photoShape`; a foto usa a mesma imagem do design (`PUT /sheet-designs/:id/background`, agora aceito nos dois tipos). As posições padrão do design com imagem de fundo foram medidas na Clássica. Configuração salva antiga é completada com os padrões ao ler (`readStoredConfig`).
 - Testes: `scripts/test-sheet-designs.sh` (29).
 
 ---
