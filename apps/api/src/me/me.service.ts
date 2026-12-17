@@ -40,6 +40,7 @@ export class MeService {
 
     const person = account.person;
     const age = calculateAge(person.birth_date);
+    const stats = await this.profileStats(account.id);
     const authorization =
       person.image_authorizations_image_authorizations_person_idTopeople;
 
@@ -71,6 +72,7 @@ export class MeService {
         zipCode: person.zip_code,
         congregation: person.congregations,
       },
+      stats,
       imageAuthorization: {
         canAuthorizeSelf: age >= SELF_CONSENT_MIN_AGE,
         status: authorization?.status === 'A' ? 'AUTHORIZED' : 'NOT_AUTHORIZED',
@@ -80,6 +82,25 @@ export class MeService {
           authorization?.status === 'A' ? authorization.terms_version : null,
       },
     };
+  }
+
+  /** Números do topo do perfil (como no Instagram). */
+  private async profileStats(userId: number) {
+    const [posts, reactionsReceived, reactionsGiven] = await Promise.all([
+      this.prisma.posts.count({
+        where: { author_user_id: userId, status: 'A' },
+      }),
+      this.prisma.post_reactions.count({
+        where: {
+          status: 'A',
+          posts: { author_user_id: userId, status: 'A' },
+        },
+      }),
+      this.prisma.post_reactions.count({
+        where: { user_id: userId, status: 'A', posts: { status: 'A' } },
+      }),
+    ]);
+    return { posts, reactionsReceived, reactionsGiven };
   }
 
   /** Pessoas das quais o usuário é responsável, com o status da autorização de imagem. */
