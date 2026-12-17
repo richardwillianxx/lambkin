@@ -286,6 +286,7 @@ model quizzes {
   updated_at         DateTime           @default(now())
   quiz_attempts      quiz_attempts[]
   quiz_questions     quiz_questions[]
+  quiz_cancellations quiz_cancellations[]
   users              users              @relation(fields: [created_by_user_id], references: [id], onUpdate: Restrict, map: "fk_quizzes_created_by")
 
   @@index([created_by_user_id, status], map: "idx_quizzes_created_by_status")
@@ -377,6 +378,7 @@ model users {
   videos                  videos[]
   video_categories        video_categories[]
   sheet_designs           sheet_designs[]
+  quiz_cancellations      quiz_cancellations[]
   poll_votes              poll_votes[]
   invites                 invites[]
   decided_invite_requests invite_requests[]
@@ -778,4 +780,23 @@ model sheet_designs {
 enum sheet_designs_kind {
   CONFIGURABLE
   BACKGROUND
+}
+
+model quiz_cancellations {
+  id         Int                       @id @default(autoincrement()) @db.UnsignedInt
+  quiz_id    Int                       @db.UnsignedInt
+  user_id    Int                       @db.UnsignedInt
+  reason     quiz_cancellations_reason
+  created_at DateTime                  @default(now())
+  quizzes    quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_quiz_cancellations_quiz")
+  users      users                     @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_quiz_cancellations_user")
+
+  @@index([quiz_id, user_id], map: "idx_quiz_cancellations_quiz_user")
+  @@index([user_id], map: "fk_quiz_cancellations_user")
+}
+
+enum quiz_cancellations_reason {
+  LEFT_PAGE
+  TAB_HIDDEN
+  GAVE_UP
 }

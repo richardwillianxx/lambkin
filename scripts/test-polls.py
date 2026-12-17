@@ -138,6 +138,7 @@ DELETE FROM videos WHERE FIND_IN_SET(created_by_user_id, @old);
 DELETE FROM video_categories WHERE FIND_IN_SET(created_by_user_id, @old);
 DELETE FROM sheet_designs WHERE FIND_IN_SET(created_by_user_id, @old);
 DELETE FROM recitatives WHERE FIND_IN_SET(created_by_user_id, @old);
+DELETE FROM quiz_cancellations WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM user_tokens WHERE FIND_IN_SET(user_id, @old);
 DELETE FROM notifications WHERE FIND_IN_SET(user_id, @old) OR FIND_IN_SET(actor_user_id, @old);
 DELETE FROM poll_votes WHERE FIND_IN_SET(user_id, @old);

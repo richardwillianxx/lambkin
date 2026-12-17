@@ -18,6 +18,13 @@
 
 ---
 
+## 0.12 Ajustes de telas (17/12/2026)
+
+- **Perfil** estilo Instagram (topo com números, abas Publicações/Curtidas em grade e Meus dados). Publicações não tem mais "Todas/Minhas".
+- **Quiz:** antes de começar aparece um aviso ("Antes de começar") com confirmação. Durante o quiz, trocar de aba, minimizar, atualizar a página, sair por um link (o app pergunta antes) ou "Sair do quiz" **cancela** a tentativa: ela conta no limite e não entra no ranking. Tabela `quiz_cancellations` (migration `20261217120000_quiz_cancellations`), rota `POST /quizzes/:id/attempts/cancel` (`reason`: `LEFT_PAGE`, `TAB_HIDDEN`, `GAVE_UP`). `myAttemptsCount` = respondidas + canceladas; `myCancelledCount` à parte. Testes: `scripts/test-quiz-cancel.sh` (14).
+
+---
+
 ## 0.10 Vídeos recomendados (15/12/2026)
 
 - Banco (migration `20261215120000_videos`): `video_categories` (nome único por congregação), `videos` (ID do YouTube, título, descrição, canal, público `CHILDREN`/`YOUTH`/`ALL`, destaque, ordem) e `video_category_links` (um vídeo tem uma ou mais categorias).

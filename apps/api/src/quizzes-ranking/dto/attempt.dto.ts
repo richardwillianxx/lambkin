@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsInt,
   Min,
   ValidateNested,
@@ -27,4 +28,9 @@ export class SubmitQuizAttemptDto {
   })
   @Type(() => QuizAnswerDto)
   answers!: QuizAnswerDto[];
+}
+
+export class CancelQuizAttemptDto {
+  @IsIn(['LEFT_PAGE', 'TAB_HIDDEN', 'GAVE_UP'])
+  reason!: 'LEFT_PAGE' | 'TAB_HIDDEN' | 'GAVE_UP';
 }

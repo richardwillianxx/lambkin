@@ -403,7 +403,10 @@ export type QuizListItem = {
   users: UserRef;
   questionCount: number;
   totalPoints: number;
+  /** Respondidas + canceladas. */
   myAttemptsCount: number;
+  /** Canceladas (saiu do quiz antes de terminar). */
+  myCancelledCount: number;
   myBestScore: number | null;
   myBestCorrectAnswers: number | null;
   canManage: boolean;

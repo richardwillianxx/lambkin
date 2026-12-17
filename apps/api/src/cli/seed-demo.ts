@@ -1218,6 +1218,9 @@ async function removeDemo(prisma: Db) {
       },
     }),
     prisma.invites.deleteMany({ where: { id: { in: inviteIds } } }),
+    prisma.quiz_cancellations.deleteMany({
+      where: { user_id: { in: userIds } },
+    }),
     prisma.audit_logs.deleteMany({ where: { user_id: { in: userIds } } }),
     prisma.user_sessions.deleteMany({ where: { user_id: { in: userIds } } }),
     prisma.user_tokens.deleteMany({ where: { user_id: { in: userIds } } }),
