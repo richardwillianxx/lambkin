@@ -80,6 +80,12 @@ export type MyProfile = {
     zipCode: string | null;
     congregation: CongregationRef;
   };
+  /** Números do topo do perfil. */
+  stats: {
+    posts: number;
+    reactionsReceived: number;
+    reactionsGiven: number;
+  };
   imageAuthorization: {
     canAuthorizeSelf: boolean;
     status: ImageAuthorizationStatus;

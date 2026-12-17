@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ListSkeleton, QueryError } from "@/components/shared/query-states";
 import { Button } from "@/components/ui/button";
 import { useReactedPosts } from "@/features/posts/api";
-import { PostCard } from "@/features/posts/components/post-card";
+import { PostGrid } from "@/features/posts/components/post-grid";
 import type { ReactionType } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ const filters: {
   { value: "CLAP", label: "Aplausos", icon: Hand },
 ];
 
-/** Publicações em que eu reagi (aba do perfil). */
+/** Publicações em que eu reagi (aba do perfil), em grade. */
 export function LikedList() {
   const [type, setType] = useState<ReactionType | undefined>();
   const liked = useReactedPosts(type);
@@ -60,7 +60,7 @@ export function LikedList() {
           description="Quando você reagir a uma publicação, ela aparece aqui para ver de novo."
         />
       ) : (
-        items.map((item) => <PostCard key={item.reactionId} post={item.post} />)
+        <PostGrid posts={items.map((item) => item.post)} />
       )}
 
       {liked.hasNextPage && (
