@@ -22,6 +22,12 @@ export type Poll = {
   canManage: boolean;
   canSeeResults: boolean;
   totalVoters: number | null;
+  /** Votos de fora (pelo link público), quando dá para ver o resultado. */
+  guestVoters: number | null;
+  /** Só para quem gerencia: token do link público (null = desligado). */
+  publicToken: string | null;
+  /** Só para quem gerencia: quem votou de fora e o que escolheu. */
+  guests: { name: string; optionIds: number[]; createdAt: string }[];
   options: {
     id: number;
     text: string;
@@ -115,3 +121,45 @@ export function useDeletePoll() {
     onSuccess: invalidate,
   });
 }
+
+export function useEnablePublicLink() {
+  const invalidate = useInvalidatePolls();
+  return useMutation({
+    mutationFn: (pollId: number) =>
+      api<Poll>(`/polls/${pollId}/public-link`, { method: "POST" }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDisablePublicLink() {
+  const invalidate = useInvalidatePolls();
+  return useMutation({
+    mutationFn: (pollId: number) =>
+      api<Poll>(`/polls/${pollId}/public-link`, { method: "DELETE" }),
+    onSuccess: invalidate,
+  });
+}
+
+/** Endereço que pode ser mandado no WhatsApp para quem não tem conta. */
+export function publicPollUrl(token: string) {
+  return `${window.location.origin}/enquete/${token}`;
+}
+
+export type PublicPoll = {
+  question: string;
+  description: string | null;
+  congregationName: string;
+  allowMultiple: boolean;
+  resultsVisibility: ResultsVisibility;
+  closesAt: string | null;
+  isOpen: boolean;
+  voted: boolean;
+  canSeeResults: boolean;
+  totalVoters: number | null;
+  options: {
+    id: number;
+    text: string;
+    votes: number | null;
+    percent: number | null;
+  }[];
+};

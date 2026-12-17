@@ -3,16 +3,24 @@ import {
   Controller,
   Delete,
   Get,
+  Ip,
   Param,
   ParseIntPipe,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { CreatePollDto, ListPollsQueryDto, VotePollDto } from './dto/poll.dto';
+import { AUTH_THROTTLE } from '../common/throttle';
+import {
+  CreatePollDto,
+  GuestVoteDto,
+  ListPollsQueryDto,
+  VotePollDto,
+} from './dto/poll.dto';
 import { PollsService } from './polls.service';
 
 @Controller('polls')
@@ -58,6 +66,23 @@ export class PollsController {
     return this.polls.withdraw(user, id);
   }
 
+  /** Liga o link público (quem não tem conta vota com o nome). */
+  @Post(':id/public-link')
+  enablePublicLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.polls.enablePublicLink(user, id);
+  }
+
+  @Delete(':id/public-link')
+  disablePublicLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.polls.disablePublicLink(user, id);
+  }
+
   @Post(':id/close')
   close(
     @CurrentUser() user: AuthenticatedUser,
@@ -72,5 +97,27 @@ export class PollsController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.polls.remove(user, id);
+  }
+}
+
+/** Link público da enquete (sem login, com limite por IP). */
+@Controller('public/polls')
+export class PublicPollsController {
+  constructor(private readonly polls: PollsService) {}
+
+  @Get(':token')
+  @Throttle(AUTH_THROTTLE)
+  view(@Param('token') token: string) {
+    return this.polls.publicView(token);
+  }
+
+  @Post(':token/vote')
+  @Throttle(AUTH_THROTTLE)
+  vote(
+    @Param('token') token: string,
+    @Body() dto: GuestVoteDto,
+    @Ip() ip: string,
+  ) {
+    return this.polls.publicVote(token, dto, ip);
   }
 }

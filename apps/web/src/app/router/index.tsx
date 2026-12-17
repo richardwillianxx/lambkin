@@ -47,6 +47,14 @@ export const router = createBrowserRouter([
       ...devRoutes,
       { path: "/", element: <Navigate to="/feed" replace /> },
       { path: "/403", element: <ForbiddenPage /> },
+      // Enquete pública: abre com ou sem login (link mandado no WhatsApp).
+      {
+        path: "/enquete/:token",
+        ...page(
+          () => import("@/features/polls/pages/public-poll-page"),
+          "PublicPollPage",
+        ),
+      },
 
       // ---------------------------------------------------------- Públicas
       {

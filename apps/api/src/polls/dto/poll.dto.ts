@@ -11,6 +11,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
   ValidateIf,
@@ -98,4 +99,21 @@ export class ListPollsQueryDto {
   @IsInt()
   @Min(1)
   congregationId?: number;
+}
+
+/** Voto pelo link público (quem não tem conta). */
+export class GuestVoteDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty({ message: 'Escreva seu nome.' })
+  @MaxLength(80)
+  @Matches(/\p{L}.*\p{L}/u, { message: 'Escreva seu nome.' })
+  name!: string;
+
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Escolha uma opção.' })
+  @ArrayMaxSize(POLL_MAX_OPTIONS)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  optionIds!: number[];
 }

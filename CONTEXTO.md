@@ -21,6 +21,8 @@
 ## 0.12 Ajustes de telas (17/12/2026)
 
 - **Perfil** estilo Instagram (topo com números, abas Publicações/Curtidas em grade e Meus dados). Publicações não tem mais "Todas/Minhas".
+- **Início:** faixa de destaques (quiz aberto, próximo evento, enquete para votar, vídeo em destaque), data de hoje, aviso "Novas publicações" (confere a cada minuto) e animação leve. Feed ordenado por id (combina com o cursor do "Carregar mais").
+- **Enquete com link público:** quem gerencia gera um link (`/enquete/:token`, abre com ou sem login). Quem não tem conta escreve o nome e vota; um voto por nome (sem diferenciar acento/maiúsculas). Os votos de fora somam no resultado e aparecem para quem gerencia como "Nome (fora)". Desligar o link invalida o antigo; religar gera outro. Migration `20261217140000_poll_guest_votes` (`polls.public_token`, `poll_guest_voters`, `poll_guest_votes`). Rotas: `POST|DELETE /polls/:id/public-link`, `GET /public/polls/:token`, `POST /public/polls/:token/vote` (limite por IP). Testes: `scripts/test-poll-link.sh` (28).
 - **Quiz:** antes de começar aparece um aviso ("Antes de começar") com confirmação. Durante o quiz, trocar de aba, minimizar, atualizar a página, sair por um link (o app pergunta antes) ou "Sair do quiz" **cancela** a tentativa: ela conta no limite e não entra no ranking. Tabela `quiz_cancellations` (migration `20261217120000_quiz_cancellations`), rota `POST /quizzes/:id/attempts/cancel` (`reason`: `LEFT_PAGE`, `TAB_HIDDEN`, `GAVE_UP`). `myAttemptsCount` = respondidas + canceladas; `myCancelledCount` à parte. Testes: `scripts/test-quiz-cancel.sh` (14).
 
 ---
