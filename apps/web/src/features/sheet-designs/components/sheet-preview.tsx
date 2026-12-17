@@ -1,10 +1,15 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import {
+  CARD_HEIGHT_MM,
+  CARD_WIDTH_MM,
+  mmToPx,
+} from "@/features/recitatives/print/card-size";
 import { cn } from "@/lib/utils";
 
-/** Ficha de 210 × 99 mm (1/3 de A4) em pixels CSS (96 por polegada). */
-const SHEET_WIDTH_PX = (210 * 96) / 25.4;
-const SHEET_HEIGHT_PX = (99 * 96) / 25.4;
+/** Ficha de 105 × 59,4 mm (1/10 de A4) em pixels CSS. */
+const SHEET_WIDTH_PX = mmToPx(CARD_WIDTH_MM);
+const SHEET_HEIGHT_PX = mmToPx(CARD_HEIGHT_MM);
 
 /**
  * Mostra a ficha no tamanho real (em mm), reduzida para caber na largura
@@ -39,8 +44,8 @@ export function SheetPreview({
       <div
         className="origin-top-left overflow-hidden rounded-sm bg-white text-neutral-900 shadow-[var(--shadow-card)] ring-1 ring-black/5"
         style={{
-          width: "210mm",
-          height: "99mm",
+          width: `${CARD_WIDTH_MM}mm`,
+          height: `${CARD_HEIGHT_MM}mm`,
           transform: `scale(${scale})`,
         }}
       >

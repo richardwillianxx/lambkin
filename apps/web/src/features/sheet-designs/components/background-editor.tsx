@@ -132,7 +132,7 @@ export function BackgroundEditor({
     <div className="space-y-5">
       <FormSection
         title="Imagem de fundo"
-        description="Faça a ficha no Canva (ou outro programa) no formato 21 × 9,9 cm, sem os textos preenchidos, e envie como PNG ou JPG."
+        description="Faça a ficha no Canva (ou outro programa) no formato 10,5 × 5,94 cm (o tamanho da ficha de papel), sem os textos preenchidos, e envie como PNG ou JPG."
       >
         <label className="inline-flex">
           <input

@@ -18,6 +18,17 @@ export const DECORATIONS = [
   'flower',
 ];
 export const ALIGNS = ['left', 'center'];
+/** Onde vai a foto do design (a imagem enviada) na ficha personalizável. */
+export const PHOTO_POSITIONS = [
+  'none',
+  'left',
+  'right',
+  'header-left',
+  'header-right',
+  'header-both',
+  'watermark',
+];
+export const PHOTO_SHAPES = ['square', 'rounded', 'circle'];
 
 export const SHEET_FIELDS = [
   'name',
@@ -45,6 +56,8 @@ export type ConfigurableConfig = {
   borderColor: string;
   decoration: string;
   decorationPosition: string;
+  photoPosition: string;
+  photoShape: string;
 };
 
 export type FieldPlacement = {
@@ -68,16 +81,18 @@ export type BackgroundConfig = {
 
 export const DEFAULT_CONFIGURABLE: ConfigurableConfig = {
   headerText: 'Congregação Cristã no Brasil',
-  headerAlign: 'left',
+  headerAlign: 'center',
   fontFamily: 'sans',
-  textColor: '#171717',
-  accentColor: '#171717',
-  lineColor: '#737373',
+  textColor: '#000000',
+  accentColor: '#000000',
+  lineColor: '#000000',
   backgroundColor: '#ffffff',
   border: 'none',
   borderColor: '#737373',
-  decoration: 'rotate',
+  decoration: 'none',
   decorationPosition: 'right',
+  photoPosition: 'none',
+  photoShape: 'rounded',
 };
 
 const place = (
@@ -85,23 +100,26 @@ const place = (
   y: number,
   width: number,
   align = 'left',
-): FieldPlacement => ({ x, y, width, fontSize: 13, align, visible: true });
+): FieldPlacement => ({ x, y, width, fontSize: 9.5, align, visible: true });
 
-/** Posições parecidas com as da ficha clássica (para começar a ajustar). */
+/**
+ * Posições iguais às linhas da ficha Clássica (medidas na ficha de
+ * 105 × 59,4 mm), para começar a ajustar.
+ */
 export const DEFAULT_BACKGROUND: BackgroundConfig = {
   fontFamily: 'sans',
   textColor: '#171717',
   fields: {
-    name: place(17, 30, 55),
-    book: place(17, 41, 55),
-    chapter: place(21, 52, 9, 'center'),
-    verseStart: place(41, 52, 9, 'center'),
-    verseEnd: place(55, 52, 9, 'center'),
-    after: place(14, 63, 58),
-    day: place(42, 74, 6, 'center'),
-    month: place(50, 74, 6, 'center'),
-    year: place(58, 74, 9, 'center'),
-    assistant: place(19, 85, 53),
+    name: place(15.2, 30.8, 80),
+    book: place(15.2, 43, 80),
+    chapter: place(21.6, 55.5, 12.4, 'center'),
+    verseStart: place(48.2, 55.5, 11.4, 'center'),
+    verseEnd: place(66, 55.5, 11.4, 'center'),
+    after: place(14.5, 67.8, 80.7),
+    day: place(43, 80.2, 7.6, 'center'),
+    month: place(51.5, 80.2, 7.6, 'center'),
+    year: place(60.1, 80.2, 11.4, 'center'),
+    assistant: place(20.2, 92.6, 75.1),
   },
 };
 
@@ -200,6 +218,13 @@ function normalizeConfigurable(source: Record<string, unknown>) {
       ['left', 'right'],
       d.decorationPosition,
     ),
+    photoPosition: readOption(
+      reader,
+      'photoPosition',
+      PHOTO_POSITIONS,
+      d.photoPosition,
+    ),
+    photoShape: readOption(reader, 'photoShape', PHOTO_SHAPES, d.photoShape),
   };
   return { config, problems: reader.problems };
 }
@@ -297,4 +322,20 @@ export function mergeDesignConfig(
     return normalizeDesignConfig(kind, { ...base, ...patch });
   }
   return normalizeDesignConfig(kind, { ...base, ...patch, fields });
+}
+
+/**
+ * Configuração salva pronta para mostrar: completa com os padrões o que
+ * faltar (designs salvos antes de uma opção nova existir). Nunca lança:
+ * valor salvo inválido volta ao padrão.
+ */
+export function readStoredConfig(
+  kind: DesignKind,
+  stored: unknown,
+): ConfigurableConfig | BackgroundConfig {
+  try {
+    return normalizeDesignConfig(kind, isRecord(stored) ? stored : {});
+  } catch {
+    return kind === 'CONFIGURABLE' ? DEFAULT_CONFIGURABLE : DEFAULT_BACKGROUND;
+  }
 }

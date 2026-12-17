@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRecitatives } from "@/features/recitatives/api";
 import {
-  decorationLabels,
-  type DecorationId,
-} from "@/features/recitatives/print/decoration-labels";
+  CARD_HEIGHT_MM,
+  CARD_WIDTH_MM,
+  CARDS_PER_PAGE,
+} from "@/features/recitatives/print/card-size";
 import { DesignSheet } from "@/features/recitatives/print/design-sheet";
 import {
   useDesignBackgroundUrl,
@@ -19,8 +20,8 @@ import {
 import { pluralize, todayDateOnly } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type DecorationChoice = DecorationId | "rotate";
-type Layout = "three" | "one";
+/** "paper": 10 por A4 (2 × 5), igual ao papel. "large": 2 por A4, ampliadas. */
+type Layout = "paper" | "large";
 
 /** Valor do seletor de modelo para a ficha Clássica (sempre existe). */
 const CLASSIC = "ccb-classic";
@@ -28,10 +29,13 @@ const PREFS_KEY = "lambkin.recitative-print";
 
 function loadPrefs() {
   try {
-    return JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as {
+    const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as {
       design?: string;
-      decoration?: DecorationChoice;
-      layout?: Layout;
+      layout?: string;
+    };
+    return {
+      design: prefs.design,
+      layout: (prefs.layout === "large" ? "large" : "paper") as Layout,
     };
   } catch {
     return {};
@@ -49,7 +53,8 @@ function savePrefs(prefs: object) {
 /**
  * Impressão das fichas de recitativo.
  * ?ids=1,2,3 imprime essas; sem ids, escolhe uma data.
- * "3 por folha" segue o papel original (A4 com linhas de corte).
+ * "10 por folha" é o papel original: A4 em 2 colunas × 5 linhas, cada
+ * ficha com 105 × 59,4 mm, com linhas finas para recortar.
  */
 export function RecitativePrintPage() {
   const [params] = useSearchParams();
@@ -57,10 +62,7 @@ export function RecitativePrintPage() {
   const designs = useSheetDesigns();
   const [prefs] = useState(loadPrefs);
   const [designId, setDesignId] = useState(prefs.design ?? CLASSIC);
-  const [decoration, setDecoration] = useState<DecorationChoice>(
-    prefs.decoration ?? "rotate",
-  );
-  const [layout, setLayout] = useState<Layout>(prefs.layout ?? "three");
+  const [layout, setLayout] = useState<Layout>(prefs.layout ?? "paper");
 
   const ids = (params.get("ids") ?? "")
     .split(",")
@@ -94,19 +96,15 @@ export function RecitativePrintPage() {
   const selectValue = design ? designId : CLASSIC;
   const imageUrl = useDesignBackgroundUrl(design);
 
-  function update(next: {
-    design?: string;
-    decoration?: DecorationChoice;
-    layout?: Layout;
-  }) {
+  function update(next: { design?: string; layout?: Layout }) {
     if (next.design) setDesignId(next.design);
-    if (next.decoration) setDecoration(next.decoration);
     if (next.layout) setLayout(next.layout);
-    savePrefs({ design: designId, decoration, layout, ...next });
+    savePrefs({ design: designId, layout, ...next });
   }
 
-  // Páginas: 3 fichas por A4 ou 1 por página.
-  const perPage = layout === "three" ? 3 : 1;
+  // Páginas: 10 fichas por A4 (2 × 5) ou 2 ampliadas (o dobro do tamanho).
+  const scale = layout === "paper" ? 1 : 2;
+  const perPage = layout === "paper" ? CARDS_PER_PAGE : 2;
   const pages: (typeof items)[] = [];
   for (let index = 0; index < items.length; index += perPage) {
     pages.push(items.slice(index, index + perPage));
@@ -161,26 +159,6 @@ export function RecitativePrintPage() {
             </NativeSelect>
           </label>
 
-          {!design && (
-            <label className="space-y-1 text-xs font-medium">
-              Enfeite
-              <NativeSelect
-                value={decoration}
-                onChange={(event) =>
-                  update({ decoration: event.target.value as DecorationChoice })
-                }
-                className="h-9"
-              >
-                <option value="rotate">Variar (um em cada ficha)</option>
-                {Object.entries(decorationLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-          )}
-
           <label className="space-y-1 text-xs font-medium">
             Folha
             <NativeSelect
@@ -190,8 +168,8 @@ export function RecitativePrintPage() {
               }
               className="h-9"
             >
-              <option value="three">3 fichas por folha (para recortar)</option>
-              <option value="one">1 ficha por folha</option>
+              <option value="paper">10 por folha (igual ao papel)</option>
+              <option value="large">2 por folha (ampliadas)</option>
             </NativeSelect>
           </label>
 
@@ -235,7 +213,7 @@ export function RecitativePrintPage() {
             <div
               key={pageIndex}
               className={cn(
-                "print-sheet-page mx-auto mb-6 flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white shadow-[var(--shadow-card)] print:mb-0",
+                "print-sheet-page mx-auto mb-6 flex h-[297mm] w-[210mm] flex-wrap content-start overflow-hidden bg-white shadow-[var(--shadow-card)] print:mb-0",
                 pageIndex < pages.length - 1 && "print:break-after-page",
               )}
             >
@@ -244,20 +222,28 @@ export function RecitativePrintPage() {
                 return (
                   <div
                     key={item.id}
-                    className={cn(
-                      layout === "three" ? "h-1/3" : "h-[99mm]",
-                      layout === "three" &&
-                        index < 2 &&
-                        "border-b-2 border-dashed border-neutral-300",
-                    )}
+                    data-card
+                    className="relative overflow-hidden outline-[0.2mm] -outline-offset-[0.1mm] outline-neutral-300 outline-dashed"
+                    style={{
+                      width: `${CARD_WIDTH_MM * scale}mm`,
+                      height: `${CARD_HEIGHT_MM * scale}mm`,
+                    }}
                   >
-                    <DesignSheet
-                      item={item}
-                      design={design}
-                      index={position}
-                      classicDecoration={decoration}
-                      imageUrl={imageUrl}
-                    />
+                    <div
+                      className="origin-top-left"
+                      style={{
+                        width: `${CARD_WIDTH_MM}mm`,
+                        height: `${CARD_HEIGHT_MM}mm`,
+                        transform: scale === 1 ? undefined : `scale(${scale})`,
+                      }}
+                    >
+                      <DesignSheet
+                        item={item}
+                        design={design}
+                        index={position}
+                        imageUrl={imageUrl}
+                      />
+                    </div>
                   </div>
                 );
               })}

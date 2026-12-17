@@ -1,6 +1,11 @@
+import { ImageUp } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
 import { FormField } from "@/components/shared/form-field";
 import { FormSection } from "@/components/shared/form-section";
 import { NativeSelect } from "@/components/shared/native-select";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfigurableSheet } from "@/features/recitatives/print/configurable-sheet";
 import { pickDecoration } from "@/features/recitatives/print/pick-decoration";
@@ -8,23 +13,36 @@ import {
   borderLabels,
   decorationChoiceLabels,
   fontLabels,
+  photoPositionLabels,
+  photoShapeLabels,
   type BorderStyle,
   type ConfigurableConfig,
   type DecorationChoice,
   type FontFamily,
+  type PhotoPosition,
+  type PhotoShape,
 } from "@/features/recitatives/print/design-config";
 import { SAMPLE_RECITATIVE } from "@/features/recitatives/print/sample-recitative";
 import { ColorField } from "@/features/sheet-designs/components/color-field";
 import { SheetPreview } from "@/features/sheet-designs/components/sheet-preview";
+import { prepareImageUpload } from "@/lib/images/prepare-image";
 
-/** Opção A: escolhe cores, fonte, borda, cabeçalho e enfeite. */
+/**
+ * Opção A: a ficha de papel com cores, letra, borda, cabeçalho, enfeite
+ * e uma foto no lugar escolhido.
+ */
 export function ConfigurableEditor({
   value,
   onChange,
+  photoUrl,
+  onPhotoChange,
 }: {
   value: ConfigurableConfig;
   onChange: (next: ConfigurableConfig) => void;
+  photoUrl: string | null;
+  onPhotoChange: (image: Blob) => void;
 }) {
+  const [preparing, setPreparing] = useState(false);
   const set = <K extends keyof ConfigurableConfig>(
     key: K,
     next: ConfigurableConfig[K],
@@ -41,9 +59,84 @@ export function ConfigurableEditor({
             item={SAMPLE_RECITATIVE}
             config={value}
             decoration={pickDecoration(value.decoration, 0)}
+            photoUrl={photoUrl}
           />
         </SheetPreview>
       </div>
+
+      <FormSection
+        title="Foto"
+        description="Uma foto ou desenho para enfeitar a ficha (ex.: crianças, Natal, a casa de oração)."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField label="Onde vai a foto" htmlFor="photo-position">
+            <NativeSelect
+              id="photo-position"
+              value={value.photoPosition}
+              onChange={(event) =>
+                set("photoPosition", event.target.value as PhotoPosition)
+              }
+            >
+              {Object.entries(photoPositionLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          {value.photoPosition !== "none" && (
+            <>
+              <FormField label="Formato" htmlFor="photo-shape">
+                <NativeSelect
+                  id="photo-shape"
+                  value={value.photoShape}
+                  onChange={(event) =>
+                    set("photoShape", event.target.value as PhotoShape)
+                  }
+                >
+                  {Object.entries(photoShapeLabels).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </FormField>
+              <div className="flex items-center gap-3 sm:col-span-2">
+                <label className="inline-flex">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    aria-label="Escolher foto da ficha"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      setPreparing(true);
+                      try {
+                        onPhotoChange(await prepareImageUpload(file, 1200));
+                      } catch (error) {
+                        toast.error((error as Error).message);
+                      } finally {
+                        setPreparing(false);
+                      }
+                    }}
+                  />
+                  <Button asChild variant="outline" disabled={preparing}>
+                    <span className="cursor-pointer">
+                      <ImageUp className="size-4" />
+                      {photoUrl ? "Trocar foto" : "Escolher foto"}
+                    </span>
+                  </Button>
+                </label>
+                <span className="text-xs text-muted-foreground">
+                  PNG, JPG ou WebP. A mesma foto sai em todas as fichas.
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      </FormSection>
 
       <FormSection title="Cabeçalho e letra">
         <div className="grid gap-5 sm:grid-cols-2">
